@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="SmartMart360.Core/SmartMart360.Core.csproj" />
+  <Project Path="SmartMart360.Data/SmartMart360.Data.csproj" />
+  <Project Path="SmartMart360.Tests/SmartMart360.Tests.csproj" />
+  <Project Path="SmartMart360.UI/SmartMart360.UI.csproj" />
+</Solution>
