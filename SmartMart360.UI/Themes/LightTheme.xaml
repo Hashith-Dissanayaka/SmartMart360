@@ -6,9 +6,15 @@
     <SolidColorBrush x:Key="CardColor" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="TextColor" Color="#0F172A"/>
     <SolidColorBrush x:Key="SecondaryTextColor" Color="#64748B"/>
-    <SolidColorBrush x:Key="PrimaryColor" Color="#15803D"/>
+    <SolidColorBrush x:Key="PrimaryColor" Color="#2563EB"/>
     <SolidColorBrush x:Key="BorderColor" Color="#CBD5E1"/>
     <SolidColorBrush x:Key="InputColor" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="ButtonTextColor" Color="#FFFFFF"/>
+
+    <SolidColorBrush x:Key="HoverColor" Color="#1D4ED8"/>
+    <SolidColorBrush x:Key="SelectedColor" Color="#DBEAFE"/>
+    <SolidColorBrush x:Key="SuccessColor" Color="#16A34A"/>
+    <SolidColorBrush x:Key="DangerColor" Color="#DC2626"/>
+    <SolidColorBrush x:Key="WarningColor" Color="#D97706"/>
 
 </ResourceDictionary>
