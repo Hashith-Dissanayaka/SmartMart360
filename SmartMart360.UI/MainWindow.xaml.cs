@@ -1,25 +1,42 @@
-﻿using SmartMart360.Data.Database;
-using System.Text;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+﻿using System.Windows;
+using SmartMart360.UI.Themes;
 
 namespace SmartMart360.UI
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
     public partial class MainWindow : Window
     {
+        private bool isDarkMode = false;
+
         public MainWindow()
         {
             InitializeComponent();
+
+            isDarkMode = ThemeManager.LoadTheme();
+
+            ThemeManager.ChangeTheme(isDarkMode);
+
+            UpdateButton();
+        }
+
+        private void btnTheme_Click(object sender, RoutedEventArgs e)
+        {
+            isDarkMode = !isDarkMode;
+
+            ThemeManager.ChangeTheme(isDarkMode);
+
+            UpdateButton();
+        }
+
+        private void UpdateButton()
+        {
+            if (isDarkMode)
+            {
+                btnTheme.Content = "Light Mode";
+            }
+            else
+            {
+                btnTheme.Content = "Dark Mode";
+            }
         }
     }
 }

@@ -6,7 +6,24 @@
         xmlns:local="clr-namespace:SmartMart360.UI"
         mc:Ignorable="d"
         Title="MainWindow" Height="450" Width="800">
-    <Grid>
+    <Grid Margin="20"
+        Background="{DynamicResource BackgroundColor}">
+
+        <TextBlock Text="SmartMart 360"
+                   FontSize="26"
+                   FontWeight="Bold"
+                   Foreground="{DynamicResource TextColor}"
+                   VerticalAlignment="Top"/>
+
+        <Button Content="Dark Mode"
+                x:Name="btnTheme"
+                Width="120"
+                Height="35"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Background="{DynamicResource PrimaryColor}"
+                Foreground="{DynamicResource ButtonTextColor}"
+                Click="btnTheme_Click"/>
 
     </Grid>
 </Window>
