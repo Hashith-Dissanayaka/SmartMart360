@@ -1,6 +1,9 @@
 ﻿using System;
 using System.IO;
 using System.Windows;
+using System.Windows.Media;
+using Wpf.Ui.Appearance;
+using Wpf.Ui.Controls;
 
 namespace SmartMart360.UI.Themes
 {
@@ -9,7 +12,8 @@ namespace SmartMart360.UI.Themes
         private static string filePath = Path.Combine(
             AppDomain.CurrentDomain.BaseDirectory, "theme.txt");
 
-        public static void ChangeTheme(bool isDarkMode)
+        public static void ChangeTheme(bool isDarkMode,
+                                       bool savePreference = true)
         {
             ResourceDictionary theme = new ResourceDictionary();
 
@@ -18,14 +22,36 @@ namespace SmartMart360.UI.Themes
                 theme.Source = new Uri(
                     "pack://application:,,,/Themes/DarkTheme.xaml");
 
-                File.WriteAllText(filePath, "Dark");
+                ApplicationThemeManager.Apply(
+                    ApplicationTheme.Dark,
+                    WindowBackdropType.None);
+
+                ApplicationAccentColorManager.Apply(
+                    Color.FromRgb(37, 99, 235),
+                    ApplicationTheme.Dark);
+
+                if (savePreference)
+                {
+                    File.WriteAllText(filePath, "Dark");
+                }
             }
             else
             {
                 theme.Source = new Uri(
                     "pack://application:,,,/Themes/LightTheme.xaml");
 
-                File.WriteAllText(filePath, "Light");
+                ApplicationThemeManager.Apply(
+                    ApplicationTheme.Light,
+                    WindowBackdropType.None);
+
+                ApplicationAccentColorManager.Apply(
+                    Color.FromRgb(37, 99, 235),
+                    ApplicationTheme.Light);
+
+                if (savePreference)
+                {
+                    File.WriteAllText(filePath, "Light");
+                }
             }
 
             Application.Current.Resources.MergedDictionaries[0] = theme;

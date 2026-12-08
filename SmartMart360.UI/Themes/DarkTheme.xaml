@@ -17,4 +17,32 @@
     <SolidColorBrush x:Key="DangerColor" Color="#F87171"/>
     <SolidColorBrush x:Key="WarningColor" Color="#FBBF24"/>
 
+
+    <!-- Login Screen Background -->
+
+    <LinearGradientBrush x:Key="LoginSurfaceBrush"
+                     StartPoint="0,0"
+                     EndPoint="1,1">
+
+        <GradientStop Color="#080F20" Offset="0"/>
+        <GradientStop Color="#0F172A" Offset="0.5"/>
+        <GradientStop Color="#172554" Offset="1"/>
+
+    </LinearGradientBrush>
+
+    <!-- Glass Card -->
+
+    <LinearGradientBrush x:Key="LoginGlassBrush"
+                     StartPoint="0,0"
+                     EndPoint="1,1">
+
+        <GradientStop Color="#F21E293B" Offset="0"/>
+        <GradientStop Color="#CC1E293B" Offset="0.5"/>
+        <GradientStop Color="#E6172544" Offset="1"/>
+
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="LoginGlassBorder"
+                 Color="#805E81C4"/>
+
 </ResourceDictionary>
