@@ -8,6 +8,7 @@ using Path = System.Windows.Shapes.Path;
 using SmartMart360.Core.Models;
 using SmartMart360.Core.Services;
 using SmartMart360.UI.Themes;
+using SmartMart360.UI.Views.Users;
 using FluentWindow = Wpf.Ui.Controls.FluentWindow;
 
 namespace SmartMart360.UI
@@ -15,6 +16,7 @@ namespace SmartMart360.UI
     public partial class MainWindow : FluentWindow
     {
         private readonly User currentUser;
+        private readonly object placeholderContent;
         private bool isSidebarCollapsed = false;
         private bool isDarkMode;
         private Border? themeOverlay;
@@ -29,6 +31,7 @@ namespace SmartMart360.UI
         public MainWindow(User user)
         {
             InitializeComponent();
+            placeholderContent = MainContent.Content;
             currentUser = user;
             LoadUserProfile();
             LoadSavedTheme();
@@ -672,6 +675,16 @@ namespace SmartMart360.UI
         // Reuse the placeholder until real module pages are implemented
         private void ShowPage(string pageTitle)
         {
+            // Load the real user management interface after navigation authorization.
+            if (pageTitle == "User Management")
+            {
+                MainContent.Content = new UserManagementPage(currentUser);
+                return;
+            }
+
+            // Restore the original placeholder for pages not implemented yet.
+            MainContent.Content = placeholderContent;
+
             if (pageTitle == "Dashboard")
             {
                 ShowRoleDashboard();
