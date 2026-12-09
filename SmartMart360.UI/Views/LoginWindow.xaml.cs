@@ -1,11 +1,16 @@
-﻿using System.Windows;
+﻿using System;
+using System.Windows;
 using Wpf.Ui.Controls;
 using SmartMart360.UI.Themes;
+using SmartMart360.Core.Models;
+using SmartMart360.Data.Services;
 
 namespace SmartMart360.UI.Views
 {
     public partial class LoginWindow : FluentWindow
     {
+        private AuthenticationService auth = new AuthenticationService();
+
         public LoginWindow()
         {
             InitializeComponent();
@@ -19,21 +24,42 @@ namespace SmartMart360.UI.Views
         {
             txtError.Text = "";
 
-            if (string.IsNullOrWhiteSpace(txtUsername.Text))
+            string username = txtUsername.Text.Trim();
+            string password = txtPassword.Password;
+
+            if (string.IsNullOrWhiteSpace(username))
             {
                 txtError.Text = "Please enter your username.";
                 txtUsername.Focus();
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(txtPassword.Password))
+            if (string.IsNullOrWhiteSpace(password))
             {
                 txtError.Text = "Please enter your password.";
                 txtPassword.Focus();
                 return;
             }
 
-            txtError.Text = "Authentication is not connected yet.";
+            try
+            {
+                User? user = auth.Login(username, password);
+
+                if (user == null)
+                {
+                    txtError.Text = "Invalid username or password.";
+                    return;
+                }
+
+                txtPassword.Password = "";
+
+                System.Windows.MessageBox.Show(
+                    "Welcome, " + user.FullName);
+            }
+            catch (Exception)
+            {
+                txtError.Text = "Unable to sign in. Please try again.";
+            }
         }
     }
 }

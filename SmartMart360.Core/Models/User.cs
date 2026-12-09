@@ -12,9 +12,7 @@ namespace SmartMart360.Core.Models
 
         public string PasswordHash { get; set; } = "";
 
-        public int RoleId { get; set; }
-
-        public string RoleName { get; set; } = "";
+        public string Role { get; set; } = "";
 
         public bool IsActive { get; set; }
 
