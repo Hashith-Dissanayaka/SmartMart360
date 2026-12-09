@@ -1,0 +1,280 @@
+﻿<ui:FluentWindow
+    x:Class="SmartMart360.UI.Views.LoginWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Smart - Sign In"
+    Width="1100"
+    Height="700"
+    MinWidth="960"
+    MinHeight="650"
+    WindowStartupLocation="CenterScreen"
+    ExtendsContentIntoTitleBar="True"
+    WindowBackdropType="None"
+    FontFamily="Segoe UI"
+    Background="{DynamicResource LoginSurfaceBrush}">
+
+    <Grid Background="{DynamicResource LoginSurfaceBrush}"
+          ClipToBounds="True">
+
+        <!-- Bottom Blue Glow -->
+
+        <Ellipse Width="700"
+                 Height="700"
+                 HorizontalAlignment="Center"
+                 VerticalAlignment="Bottom"
+                 Margin="-180,0,0,-280"
+                 IsHitTestVisible="False">
+
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+
+                    <GradientStop Color="#DD2563EB" Offset="0"/>
+                    <GradientStop Color="#AA3B82F6" Offset="0.3"/>
+                    <GradientStop Color="#5560A5FA" Offset="0.6"/>
+                    <GradientStop Color="#0060A5FA" Offset="1"/>
+
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+
+        </Ellipse>
+
+        <!-- Top Right Purple Glow -->
+
+        <Ellipse Width="450"
+                 Height="450"
+                 HorizontalAlignment="Right"
+                 VerticalAlignment="Top"
+                 Margin="0,-100,-100,0"
+                 IsHitTestVisible="False">
+
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+
+                    <GradientStop Color="#CC6366F1" Offset="0"/>
+                    <GradientStop Color="#996366F1" Offset="0.3"/>
+                    <GradientStop Color="#446366F1" Offset="0.6"/>
+                    <GradientStop Color="#006366F1" Offset="1"/>
+
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+
+        </Ellipse>
+
+        <!-- Top Left Soft Ambient Glow -->
+
+        <Ellipse Width="320"
+                 Height="320"
+                 HorizontalAlignment="Left"
+                 VerticalAlignment="Top"
+                 Margin="0,-30,0,0"
+                 IsHitTestVisible="False">
+
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+
+                    <GradientStop Color="#4060A5FA" Offset="0"/>
+                    <GradientStop Color="#3060A5FA" Offset="0.25"/>
+                    <GradientStop Color="#1860A5FA" Offset="0.55"/>
+                    <GradientStop Color="#0860A5FA" Offset="0.8"/>
+                    <GradientStop Color="#0060A5FA" Offset="1"/>
+
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+
+        </Ellipse>
+
+        <!-- Main Layout -->
+
+        <Grid>
+
+            <Grid.RowDefinitions>
+                <RowDefinition Height="40"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="35"/>
+            </Grid.RowDefinitions>
+
+            <!-- Window Title Bar -->
+
+            <ui:TitleBar Title="Smart"/>
+
+            <!-- Main Content -->
+
+            <Grid Grid.Row="1"
+                  Margin="45,10,45,10">
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="420"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Smart Branding -->
+
+                <StackPanel Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Margin="15,0,35,0">
+
+                    <Border Width="75"
+                            Height="75"
+                            CornerRadius="22"
+                            Background="{DynamicResource PrimaryColor}"
+                            HorizontalAlignment="Left">
+
+                        <ui:SymbolIcon Symbol="Cart24"
+                                       FontSize="38"
+                                       Foreground="White"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"/>
+
+                    </Border>
+
+                    <TextBlock Text="SMARTER RETAIL"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource SecondaryTextColor}"
+                               Margin="0,25,0,0"/>
+
+                    <TextBlock Text="Smart"
+                               FontSize="92"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource TextColor}"/>
+
+                    <TextBlock Text="Supermarket Management System"
+                               FontSize="22"
+                               FontWeight="SemiBold"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextColor}"/>
+
+                    <TextBlock Text="Manage sales, inventory and smart racks in one intelligent workspace."
+                               FontSize="15"
+                               TextWrapping="Wrap"
+                               LineHeight="25"
+                               Margin="0,18,0,0"
+                               Foreground="{DynamicResource SecondaryTextColor}"/>
+
+                </StackPanel>
+
+                <!-- Glass Login Card -->
+
+                <Border Grid.Column="1"
+                        CornerRadius="30"
+                        Padding="32"
+                        VerticalAlignment="Center"
+                        Background="{DynamicResource LoginGlassBrush}"
+                        BorderBrush="{DynamicResource LoginGlassBorder}"
+                        BorderThickness="1.5">
+
+                    <Border.Effect>
+
+                        <DropShadowEffect Color="#1E40AF"
+                                          BlurRadius="35"
+                                          ShadowDepth="8"
+                                          Opacity="0.15"/>
+
+                    </Border.Effect>
+
+                    <StackPanel>
+
+                        <!-- Login Heading -->
+
+                        <TextBlock Text="Welcome back"
+                                   FontSize="32"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,10,0,0"
+                                   Foreground="{DynamicResource TextColor}"/>
+
+                        <TextBlock Text="Sign in to continue"
+                                   FontSize="15"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,5,0,35"
+                                   Foreground="{DynamicResource SecondaryTextColor}"/>
+
+                        <!-- Username -->
+
+                        <TextBlock Text="Username"
+                                   FontSize="14"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextColor}"/>
+
+                        <ui:TextBox x:Name="txtUsername"
+                                    PlaceholderText="Enter your username"
+                                    Height="48"
+                                    FontSize="15"
+                                    Margin="0,8,0,20"/>
+
+                        <!-- Password -->
+
+                        <TextBlock Text="Password"
+                                   FontSize="14"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource TextColor}"/>
+
+                        <ui:PasswordBox x:Name="txtPassword"
+                                        PlaceholderText="Enter your password"
+                                        RevealButtonEnabled="True"
+                                        Height="48"
+                                        FontSize="15"
+                                        Margin="0,8,0,10"/>
+
+                        <!-- Validation Message -->
+
+                        <TextBlock x:Name="txtError"
+                                   MinHeight="30"
+                                   FontSize="13"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource DangerColor}"/>
+
+                        <!-- Sign In Button -->
+
+                        <ui:Button x:Name="btnLogin"
+                                   Content="Sign In"
+                                   Appearance="Primary"
+                                   Background="{DynamicResource PrimaryColor}"
+                                   MouseOverBackground="{DynamicResource HoverColor}"
+                                   PressedBackground="#1E40AF"
+                                   Foreground="White"
+                                   CornerRadius="12"
+                                   Height="50"
+                                   FontSize="16"
+                                   FontWeight="SemiBold"
+                                   HorizontalAlignment="Stretch"
+                                   HorizontalContentAlignment="Center"
+                                   Cursor="Hand"
+                                   IsDefault="True"
+                                   Click="btnLogin_Click"/>
+
+                        <!-- Access Information -->
+
+                        <TextBlock Text="Authorized staff access only"
+                                   FontSize="12"
+                                   HorizontalAlignment="Center"
+                                   Margin="0,25,0,10"
+                                   Foreground="{DynamicResource SecondaryTextColor}"/>
+
+                    </StackPanel>
+
+                </Border>
+
+            </Grid>
+
+            <!-- Footer -->
+
+            <TextBlock Grid.Row="2"
+                       Text="© 2026 Smart"
+                       Margin="25,0,0,12"
+                       VerticalAlignment="Bottom"
+                       Foreground="{DynamicResource SecondaryTextColor}"/>
+
+            <TextBlock Grid.Row="2"
+                       Text="Version 1.0"
+                       Margin="0,0,25,12"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Bottom"
+                       Foreground="{DynamicResource SecondaryTextColor}"/>
+
+        </Grid>
+
+    </Grid>
+
+</ui:FluentWindow>
