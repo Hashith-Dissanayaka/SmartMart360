@@ -144,22 +144,61 @@
         </DockPanel>
         <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource DashboardCardStyle}" Margin="0,0,8,0">
-                <StackPanel>
-                    <TextBlock Text="Total products" Foreground="{DynamicResource SecondaryTextColor}"/>
-                    <TextBlock x:Name="TotalText" Text="—" FontSize="26" FontWeight="SemiBold"/>
-                </StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="38" Height="38" CornerRadius="10" VerticalAlignment="Center"
+             Background="{DynamicResource SelectedColor}">
+                        <Viewbox Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path Data="M 2,6 L 12,1 L 22,6 L 22,18 L 12,23 L 2,18 Z M 2,6 L 12,11 L 22,6 M 12,11 L 12,23 M 7,3.5 L 17,8.5" Stroke="{DynamicResource PrimaryColor}" StrokeThickness="1.7"
+             StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Total products" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TotalText" Text="—" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
+                    </StackPanel>
+                </Grid>
             </Border>
             <Border Style="{StaticResource DashboardCardStyle}" Margin="4,0,4,0">
-                <StackPanel>
-                    <TextBlock Text="Active products" Foreground="{DynamicResource SecondaryTextColor}"/>
-                    <TextBlock x:Name="ActiveText" Text="—" FontSize="26" FontWeight="SemiBold"/>
-                </StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="38" Height="38" CornerRadius="10" VerticalAlignment="Center"
+             Background="{DynamicResource BackgroundColor}">
+                        <Viewbox Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path Data="M 12,2 A 10,10 0 1 1 12,22 A 10,10 0 1 1 12,2 Z M 7,12 L 10.5,15.5 L 17,9" Stroke="{DynamicResource SuccessColor}" StrokeThickness="1.7"
+             StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Active products" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ActiveText" Text="—" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
+                    </StackPanel>
+                </Grid>
             </Border>
             <Border Style="{StaticResource DashboardCardStyle}" Margin="8,0,0,0">
-                <StackPanel>
-                    <TextBlock Text="Inactive products" Foreground="{DynamicResource SecondaryTextColor}"/>
-                    <TextBlock x:Name="InactiveText" Text="—" FontSize="26" FontWeight="SemiBold"/>
-                </StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="38" Height="38" CornerRadius="10" VerticalAlignment="Center"
+             Background="{DynamicResource BackgroundColor}">
+                        <Viewbox Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path Data="M 12,2 A 10,10 0 1 1 12,22 A 10,10 0 1 1 12,2 Z M 8,12 L 16,12" Stroke="{DynamicResource SecondaryTextColor}" StrokeThickness="1.7"
+             StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Inactive products" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="InactiveText" Text="—" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
+                    </StackPanel>
+                </Grid>
             </Border>
         </UniformGrid>
         <Border Grid.Row="2" Style="{StaticResource DashboardCardStyle}" Margin="0,0,0,10">
