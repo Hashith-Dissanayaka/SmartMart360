@@ -1,0 +1,46 @@
+-- DEV01-009: Master Data Foundation
+USE smartmart360_db;
+
+CREATE TABLE IF NOT EXISTS categories (
+    category_id INT AUTO_INCREMENT PRIMARY KEY,
+    category_name VARCHAR(100) NOT NULL UNIQUE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CHECK (CHAR_LENGTH(TRIM(category_name)) > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS brands (
+    brand_id INT AUTO_INCREMENT PRIMARY KEY,
+    brand_name VARCHAR(100) NOT NULL UNIQUE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CHECK (CHAR_LENGTH(TRIM(brand_name)) > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS units (
+    unit_id INT AUTO_INCREMENT PRIMARY KEY,
+    unit_name VARCHAR(50) NOT NULL UNIQUE,
+    unit_symbol VARCHAR(15) NOT NULL UNIQUE,
+    allows_decimal BOOLEAN NOT NULL DEFAULT FALSE,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CHECK (CHAR_LENGTH(TRIM(unit_name)) > 0),
+    CHECK (CHAR_LENGTH(TRIM(unit_symbol)) > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Initial units. Re-running does not overwrite existing records.
+INSERT INTO units (unit_name, unit_symbol, allows_decimal)
+VALUES
+    ('Piece', 'pcs', FALSE),
+    ('Packet', 'pkt', FALSE),
+    ('Bottle', 'btl', FALSE),
+    ('Box', 'box', FALSE),
+    ('Kilogram', 'kg', TRUE),
+    ('Gram', 'g', TRUE),
+    ('Litre', 'L', TRUE),
+    ('Millilitre', 'mL', TRUE),
+    ('Dozen', 'doz', FALSE)
+ON DUPLICATE KEY UPDATE unit_id = unit_id;
