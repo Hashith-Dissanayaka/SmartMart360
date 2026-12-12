@@ -12,6 +12,7 @@ using SmartMart360.UI.Views.Users;
 using FluentWindow = Wpf.Ui.Controls.FluentWindow;
 using SmartMart360.UI.Views.Business.Products;
 using SmartMart360.UI.Views.Business.Purchasing;
+using SmartMart360.UI.Views.Business.MasterData;
 
 namespace SmartMart360.UI
 {
@@ -682,6 +683,12 @@ namespace SmartMart360.UI
                 MainContent.Content =
                     new ProductManagementPage(currentUser);
 
+                return;
+            }
+
+            if (pageTitle == "Categories")
+            {
+                MainContent.Content = new CategoryPage(currentUser);
                 return;
             }
 
