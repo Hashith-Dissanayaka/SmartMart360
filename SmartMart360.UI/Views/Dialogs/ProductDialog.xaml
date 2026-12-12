@@ -1,0 +1,168 @@
+﻿<Window x:Class="SmartMart360.UI.Views.Dialogs.ProductDialog"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+ Title="Product" Width="860" Height="700" MinWidth="550" MinHeight="430" WindowStartupLocation="CenterOwner" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize" Background="Transparent" ShowInTaskbar="False" FontFamily="Segoe UI" Foreground="{DynamicResource TextColor}" Loaded="Window_Loaded" Closing="Window_Closing">
+    <Border x:Name="DialogCard" Margin="10" Padding="20" CornerRadius="16" Background="{DynamicResource CardColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+        <Border.RenderTransform>
+            <ScaleTransform x:Name="DialogScale" ScaleX="1" ScaleY="1"/>
+        </Border.RenderTransform>
+        <Border.Effect>
+            <DropShadowEffect Color="Black" BlurRadius="18" ShadowDepth="2" Opacity="0.22"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock x:Name="Heading" FontSize="24" FontWeight="SemiBold"/>
+                <TextBlock x:Name="Subtitle" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="FormBody" Margin="0,0,8,0">
+                    <Border Style="{StaticResource DashboardCardStyle}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="01  Product information" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                            <UniformGrid Columns="2">
+                                <StackPanel Margin="0,0,10,10">
+                                    <TextBlock Text="Product name *" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                    <ui:TextBox x:Name="NameBox" MaxLength="150" TextChanged="Input_Changed"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,10">
+                                    <TextBlock Text="Barcode * (scan or type)" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                    <ui:TextBox x:Name="BarcodeBox" MaxLength="80" TextChanged="Input_Changed"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,10">
+                                    <TextBlock Text="Category *" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                    <ComboBox x:Name="CategoryBox" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Input_Changed"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,10">
+                                    <TextBlock Text="Brand (optional)" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                    <ComboBox x:Name="BrandBox" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Input_Changed"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,10">
+                                    <TextBlock Text="Base / selling unit *" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                    <ComboBox x:Name="BaseUnitBox" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Input_Changed"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,10">
+                                    <TextBlock Text="Minimum stock level" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                    <ui:TextBox x:Name="MinimumBox" TextChanged="Input_Changed"/>
+                                </StackPanel>
+                            </UniformGrid>
+                            <TextBlock Text="Description" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4"/>
+                            <ui:TextBox x:Name="DescriptionBox" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" Height="60" TextChanged="Input_Changed"/>
+                            <CheckBox x:Name="ExpiryBox" Content="Track batch expiry dates" Margin="0,10,0,0"/>
+                            <TextBlock x:Name="LockNote" Text="Base unit and expiry tracking cannot be changed after registration yet." Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,5,0,0" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource DashboardCardStyle}" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Height="116" CornerRadius="10" Background="{DynamicResource BackgroundColor}">
+                                <Grid>
+                                    <TextBlock x:Name="NoImage" Text="No image" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                    <Image x:Name="PreviewImage" Stretch="Uniform" Margin="5"/>
+                                </Grid>
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                                <TextBlock Text="Product image" FontWeight="SemiBold" FontSize="17"/>
+                                <TextBlock Text="Optional JPG or PNG. Resized before saving." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,4,0,10"/>
+                                <WrapPanel x:Name="ImageActions">
+                                    <Button Content="Choose image" Style="{StaticResource SecondaryButtonStyle}" Click="ChooseImage_Click" Margin="0,0,8,4"/>
+                                    <Button Content="Remove" Style="{StaticResource SecondaryButtonStyle}" Click="RemoveImage_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border x:Name="PurchaseSection" Style="{StaticResource DashboardCardStyle}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="02  Purchase units &amp; bulk conversion" FontSize="17" FontWeight="SemiBold"/>
+                            <TextBlock Text="For example: 1 sack = 50 kg. Add the configuration to the list before saving. At least one active configuration is required." Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,4,0,10"/>
+                            <DataGrid x:Name="PurchaseTable" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" SelectionMode="Single" SelectionUnit="FullRow" Height="145" SelectionChanged="PurchaseSelection_Changed">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Purchase unit" Binding="{Binding Name}" Width="2*"/>
+                                    <DataGridTextColumn Header="Base quantity" Binding="{Binding Factor}" Width="*"/>
+                                    <DataGridTextColumn Header="Purchase cost (Rs.)" Binding="{Binding Cost}" Width="*"/>
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <StackPanel x:Name="PurchaseEditor" Margin="0,10,0,0">
+                                <UniformGrid Columns="3">
+                                    <StackPanel Margin="0,0,10,10">
+                                        <TextBlock Text="Purchase unit" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                        <ComboBox x:Name="PurchaseUnitBox" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Input_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,10">
+                                        <TextBlock Text="Base quantity per purchase" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                        <ui:TextBox x:Name="FactorBox" TextChanged="Input_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,10,10">
+                                        <TextBlock Text="Cost per purchase (Rs.)" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                        <ui:TextBox x:Name="PurchaseCostBox" TextChanged="Input_Changed"/>
+                                    </StackPanel>
+                                </UniformGrid>
+                                <TextBlock x:Name="ConversionText" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,8"/>
+                                <WrapPanel>
+                                    <Button x:Name="AddUnitButton" Content="Add configuration" Style="{StaticResource PrimaryButtonStyle}" Click="AddUnit_Click" Margin="0,0,6,5"/>
+                                    <Button x:Name="UpdateUnitButton" Content="Update cost" Style="{StaticResource SecondaryButtonStyle}" Click="UpdateUnit_Click" Margin="0,0,6,5"/>
+                                    <Button x:Name="ToggleUnitButton" Content="Toggle status" Style="{StaticResource SecondaryButtonStyle}" Click="ToggleUnit_Click" Margin="0,0,6,5"/>
+                                    <Button x:Name="RemoveUnitButton" Content="Remove" Style="{StaticResource SecondaryButtonStyle}" Foreground="{DynamicResource DangerColor}" Click="RemoveUnit_Click" Visibility="Collapsed" Margin="0,0,6,5" ToolTip="Remove this unsaved configuration"/>
+                                    <Button Content="New / Clear" Style="{StaticResource SecondaryButtonStyle}" Click="ClearUnit_Click" Margin="0,0,6,5"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="PurchaseEditNote" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}" FontSize="12" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Button x:Name="UseCostButton" Content="Use selected package cost as reference unit cost" Style="{StaticResource SecondaryButtonStyle}" Click="UseCost_Click" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource DashboardCardStyle}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="03  Retail pricing" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                            <UniformGrid Columns="2">
+                                <StackPanel x:Name="CostPanel" Margin="0,0,10,10">
+                                    <TextBlock Text="Reference cost per base unit (Rs.)" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4"/>
+                                    <ui:TextBox x:Name="ReferenceCostBox" TextChanged="PriceInput_Changed"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,10,10">
+                                    <TextBlock Text="Selling price per base unit (Rs.) *" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                    <ui:TextBox x:Name="SellingBox" TextChanged="PriceInput_Changed"/>
+                                </StackPanel>
+                            </UniformGrid>
+                            <StackPanel x:Name="MarkupPanel">
+                                <TextBlock Text="Markup (%) — automatic" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                <ui:TextBox x:Name="MarkupBox" TextChanged="Markup_Changed" Margin="0,4,0,4"/>
+                                <TextBlock Text="Enter markup or selling price. Changing reference cost keeps the selling price unchanged. Use selling price for below-cost sales." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}" FontSize="12" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="MarkupError" TextWrapping="Wrap" Foreground="{DynamicResource DangerColor}"/>
+                            </StackPanel>
+                            <StackPanel x:Name="PriceReasonPanel" Visibility="Collapsed" Margin="0,4,0,10">
+                                <TextBlock Text="Price change reason (required if prices change)" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4"/>
+                                <ComboBox x:Name="PriceReasonBox" IsEditable="True" IsTextSearchEnabled="False" StaysOpenOnEdit="True"
+          Foreground="{DynamicResource TextColor}" ToolTip="Select a common reason or type your own (up to 250 characters)." AutomationProperties.Name="Price change reason">
+                                    <ComboBoxItem Content="Supplier cost increase"/>
+                                    <ComboBoxItem Content="Supplier cost decrease"/>
+                                    <ComboBoxItem Content="Market price adjustment"/>
+                                    <ComboBoxItem Content="Profit margin adjustment"/>
+                                </ComboBox>
+                                <TextBlock Text="Select a reason or type your own (up to 250 characters)." Foreground="{DynamicResource SecondaryTextColor}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,6"/>
+                            </StackPanel>
+                            <TextBlock x:Name="ProfitText" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Name="AuditText" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,10"/>
+                </StackPanel>
+            </ScrollViewer>
+            <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                <TextBlock x:Name="ValidationText" Foreground="{DynamicResource DangerColor}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
+                        <Button x:Name="SaveButton" Content="Save product" Style="{StaticResource PrimaryButtonStyle}" Click="Save_Click"/>
+                    </StackPanel>
+                    <ProgressBar x:Name="SaveProgress" Visibility="Collapsed" IsIndeterminate="True" Height="5" Width="120" HorizontalAlignment="Left"/>
+                </DockPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

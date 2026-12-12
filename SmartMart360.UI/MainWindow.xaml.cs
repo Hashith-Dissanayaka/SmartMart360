@@ -10,6 +10,7 @@ using SmartMart360.Core.Services;
 using SmartMart360.UI.Themes;
 using SmartMart360.UI.Views.Users;
 using FluentWindow = Wpf.Ui.Controls.FluentWindow;
+using SmartMart360.UI.Views.Business.Products;
 
 namespace SmartMart360.UI
 {
@@ -675,6 +676,14 @@ namespace SmartMart360.UI
         // Reuse the placeholder until real module pages are implemented
         private void ShowPage(string pageTitle)
         {
+            if (pageTitle == "Products")
+            {
+                MainContent.Content =
+                    new ProductManagementPage(currentUser);
+
+                return;
+            }
+
             // Load the real user management interface after navigation authorization.
             if (pageTitle == "User Management")
             {
