@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using SmartMart360.Core.Models;
 using SmartMart360.Core.Models.Business.Products;
@@ -27,6 +28,12 @@ namespace SmartMart360.UI.Views.Dialogs
         private readonly bool readOnly;
         private bool ready, saving, syncingPrices, invalidMarkup;
         private byte[]? imageBytes;
+        private readonly DispatcherTimer barcodeTimer = new DispatcherTimer();
+        private int barcodeVersion;
+        private bool barcodeAvailable, barcodeCheckRunning, dialogClosed;
+        private readonly DispatcherTimer nameWarningTimer = new DispatcherTimer();
+        private int nameWarningVersion;
+        private bool nameWarningCheckRunning;
 
         // This display class keeps database IDs and readable unit names together.
         private class PurchaseRow
@@ -49,11 +56,18 @@ namespace SmartMart360.UI.Views.Dialogs
             if (existing && !readOnly) SaveButton.Content = "Update product";
             Subtitle.Text = existing ? "Product #" + product.ProductId + (product.IsActive ? "  •  Active" : "  •  Inactive") : "Register a product without adding stock.";
             CategoryBox.ItemsSource = Choices(categories, product.CategoryId, false);
-            BrandBox.ItemsSource = Choices(brands, product.BrandId ?? 0, true);
+            List<ProductLookup> brandChoices = Choices(brands, product.BrandId ?? 0, true);
+            // A new product starts with no explicit brand choice. ID -1 is UI-only.
+            if (!existing && !readOnly)
+                brandChoices.Insert(0, new ProductLookup { Id = -1, Name = "Select brand...", IsActive = true });
+            BrandBox.ItemsSource = brandChoices;
             BaseUnitBox.ItemsSource = Choices(units, product.BaseUnitId, false);
             PurchaseUnitBox.ItemsSource = units;
             CategoryBox.SelectedValue = product.CategoryId;
-            BrandBox.SelectedValue = product.BrandId ?? 0;
+            if (!existing && !readOnly)
+                BrandBox.SelectedValue = -1;
+            else
+                BrandBox.SelectedValue = product.BrandId ?? 0;
             BaseUnitBox.SelectedValue = product.BaseUnitId;
             NameBox.Text = product.ProductName; BarcodeBox.Text = product.Barcode; DescriptionBox.Text = product.Description ?? "";
             MinimumBox.Text = Number(product.MinimumStockLevel); ReferenceCostBox.Text = Number(product.ReferenceUnitCost);
@@ -73,7 +87,16 @@ namespace SmartMart360.UI.Views.Dialogs
                 CancelButton.Content = "Close";
             }
             if (existing && !readOnly) PriceReasonPanel.Visibility = Visibility.Visible;
+            barcodeTimer.Interval = TimeSpan.FromMilliseconds(500);
+            barcodeTimer.Tick += BarcodeTimer_Tick;
             ready = true; RefreshPurchaseRows(); ClearEditor(); SyncMarkup(); UpdatePreview();
+            nameWarningTimer.Interval = TimeSpan.FromMilliseconds(500);
+            nameWarningTimer.Tick += NameWarningTimer_Tick;
+            if (!readOnly)
+            {
+                StartBarcodeCheck();
+                StartNameWarningCheck();
+            }
         }
 
         private List<ProductLookup> Choices(List<ProductLookup> source, int selected, bool optional)
@@ -106,6 +129,158 @@ namespace SmartMart360.UI.Views.Dialogs
             }
         }
         private void Window_Closing(object? sender, CancelEventArgs e) { if (saving) e.Cancel = true; }
+        protected override void OnClosed(EventArgs e)
+        {
+            dialogClosed = true;
+            barcodeVersion++;
+            barcodeTimer.Stop();
+            barcodeTimer.Tick -= BarcodeTimer_Tick;
+            nameWarningVersion++;
+            nameWarningTimer.Stop();
+            nameWarningTimer.Tick -= NameWarningTimer_Tick;
+            base.OnClosed(e);
+        }
+
+        private void Barcode_Changed(object sender, TextChangedEventArgs e)
+        {
+            if (!ready || readOnly || saving) return;
+            StartBarcodeCheck();
+            UpdatePreview();
+        }
+
+        private void RetryBarcode_Click(object sender, RoutedEventArgs e)
+        {
+            if (ready && !readOnly && !saving) StartBarcodeCheck();
+        }
+
+        private void SetBarcodeStatus(string message, bool error, bool retry = false)
+        {
+            BarcodeStatus.Text = message;
+            BarcodeStatus.Visibility = Visibility.Visible;
+            string color = "SecondaryTextColor";
+            if (error) color = "DangerColor";
+            else if (barcodeAvailable) color = "SuccessColor";
+            BarcodeStatus.SetResourceReference(TextBlock.ForegroundProperty, color);
+            if (error) BarcodeBox.SetResourceReference(Control.BorderBrushProperty, "DangerColor");
+            else BarcodeBox.ClearValue(Control.BorderBrushProperty);
+            RetryBarcodeButton.Visibility = retry ? Visibility.Visible : Visibility.Collapsed;
+            RefreshBarcodeSaveState();
+        }
+
+        private void RefreshBarcodeSaveState()
+        {
+            SaveButton.IsEnabled = !readOnly && !saving && barcodeAvailable;
+        }
+
+        private void StartBarcodeCheck()
+        {
+            barcodeTimer.Stop();
+            barcodeVersion++;
+            barcodeAvailable = false;
+            string barcode = BarcodeBox.Text.Trim();
+            if (barcode.Length == 0 || barcode.Length > 80)
+            {
+                SetBarcodeStatus("Enter a barcode of up to 80 characters.", true);
+                return;
+            }
+            SetBarcodeStatus("Checking barcode...", false);
+            barcodeTimer.Start();
+        }
+
+        private async void BarcodeTimer_Tick(object? sender, EventArgs e)
+        {
+            barcodeTimer.Stop();
+            if (dialogClosed || readOnly || saving) return;
+            // Keep at most one database check in flight. A newer value is checked next.
+            if (barcodeCheckRunning)
+            {
+                barcodeTimer.Start();
+                return;
+            }
+            string barcode = BarcodeBox.Text.Trim();
+            int version = barcodeVersion;
+            barcodeCheckRunning = true;
+            try
+            {
+                bool exists = await Task.Run(() => service.ProductBarcodeExists(currentUser, barcode, product.ProductId));
+                if (dialogClosed || version != barcodeVersion) return;
+                barcodeAvailable = !exists;
+                if (exists) SetBarcodeStatus("This barcode is already registered. Check inactive products too.", true);
+                else SetBarcodeStatus("Barcode available.", false);
+            }
+            catch (Exception)
+            {
+                if (dialogClosed || version != barcodeVersion) return;
+                barcodeAvailable = false;
+                SetBarcodeStatus("Unable to check barcode. Check the connection or sign in again, then retry.", true, true);
+            }
+            finally { barcodeCheckRunning = false; }
+        }
+
+        private void NameOrBrand_Changed(object sender, RoutedEventArgs e)
+        {
+            if (!ready || readOnly || saving) return;
+            StartNameWarningCheck();
+            UpdatePreview();
+        }
+
+        private bool HasSelectedBrand()
+        {
+            return BrandBox.SelectedItem is ProductLookup brand && brand.Id >= 0;
+        }
+
+        private void StartNameWarningCheck()
+        {
+            nameWarningTimer.Stop();
+            nameWarningVersion++;
+            NameWarning.Text = "";
+            NameWarning.Visibility = Visibility.Collapsed;
+            // Do not interpret the initial placeholder as an explicit Unbranded choice.
+            if (!HasSelectedBrand()) return;
+            string name = NameBox.Text.Trim();
+            if (name.Length == 0 || name.Length > 150) return;
+            nameWarningTimer.Start();
+        }
+
+        private async void NameWarningTimer_Tick(object? sender, EventArgs e)
+        {
+            nameWarningTimer.Stop();
+            if (dialogClosed || readOnly || saving || !HasSelectedBrand()) return;
+            // Do not overlap checks. A newer input is checked on the next tick.
+            if (nameWarningCheckRunning)
+            {
+                nameWarningTimer.Start();
+                return;
+            }
+            string name = NameBox.Text.Trim();
+            if (name.Length == 0 || name.Length > 150) return;
+            int? brandId = null;
+            if (BrandBox.SelectedItem is ProductLookup brand && brand.Id > 0)
+                brandId = brand.Id;
+            int version = nameWarningVersion;
+            nameWarningCheckRunning = true;
+            try
+            {
+                bool exists = await Task.Run(() => service.ProductNameAndBrandExists(
+                    currentUser, name, brandId, product.ProductId));
+                if (dialogClosed || saving || version != nameWarningVersion) return;
+                if (exists)
+                {
+                    NameWarning.SetResourceReference(TextBlock.ForegroundProperty, "WarningColor");
+                    NameWarning.Text = "A product with the same name and brand already exists. Verify before saving.";
+                    NameWarning.Visibility = Visibility.Visible;
+                }
+            }
+            catch (Exception)
+            {
+                if (dialogClosed || saving || version != nameWarningVersion) return;
+                NameWarning.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextColor");
+                NameWarning.Text = "Name and brand check unavailable. Verify manually; barcode validation still applies.";
+                NameWarning.Visibility = Visibility.Visible;
+            }
+            finally { nameWarningCheckRunning = false; }
+        }
+
         private void Input_Changed(object sender, RoutedEventArgs e) { if (ready) UpdatePreview(); }
         private void UpdatePreview()
         {
@@ -365,9 +540,39 @@ namespace SmartMart360.UI.Views.Dialogs
             catch (Exception) { ValidationText.Text = "Unable to read this image. Select a valid JPEG or PNG."; }
         }
         private void RemoveImage_Click(object sender, RoutedEventArgs e) { imageBytes = null; NoImage.Text = "No image"; ShowImage(); UpdatePreview(); }
+        private async Task<bool> ConfirmUnselectedBrandAsync(Product draft)
+        {
+            // ReadDraft maps the UI-only placeholder to a null BrandId (Unbranded).
+            string message;
+            try
+            {
+                bool exists = await Task.Run(() => service.ProductNameAndBrandExists(
+                    currentUser, draft.ProductName, null, draft.ProductId));
+                if (!exists) return true;
+                message = "A product with the same name and no brand already exists. " +
+                    "No brand was selected, so this product will be saved as Unbranded. Continue?";
+            }
+            catch (Exception)
+            {
+                // Name matching is advisory; the normal save still checks permissions and barcode uniqueness.
+                message = "Unable to check for matching unbranded products. " +
+                    "Verify manually before continuing. This product will be saved as Unbranded. Continue?";
+            }
+            Wpf.Ui.Controls.MessageBox confirm = new Wpf.Ui.Controls.MessageBox();
+            confirm.Owner = this;
+            confirm.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            confirm.ShowInTaskbar = false;
+            confirm.Title = "Verify unbranded product";
+            confirm.Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 360 };
+            confirm.PrimaryButtonText = "Save anyway";
+            confirm.CloseButtonText = "Cancel";
+            return await confirm.ShowDialogAsync() == Wpf.Ui.Controls.MessageBoxResult.Primary;
+        }
+
         private async void Save_Click(object sender, RoutedEventArgs e)
         {
             if (saving || readOnly) return;
+            if (!barcodeAvailable) { ValidationText.Text = "Wait for a successful barcode check before saving."; return; }
             if (invalidMarkup) { ValidationText.Text = "Correct markup or enter selling price directly."; return; }
             ProductPurchaseUnit? selected = SelectedPurchase();
             if (selected != null && HasPendingPurchaseEdit(selected))
@@ -397,16 +602,33 @@ namespace SmartMart360.UI.Views.Dialogs
                 error = ProductValidationService.ValidatePriceChangeReason(reason);
                 if (error != "") { ValidationText.Text = error; return; }
             }
-            saving = true; FormBody.IsEnabled = SaveButton.IsEnabled = CancelButton.IsEnabled = false; SaveProgress.Visibility = Visibility.Visible;
+            bool brandNotSelected = !HasSelectedBrand();
+            saving = true;
+            nameWarningTimer.Stop();
+            nameWarningVersion++;
+            FormBody.IsEnabled = SaveButton.IsEnabled = CancelButton.IsEnabled = false; SaveProgress.Visibility = Visibility.Visible;
             bool success = false;
             try
             {
+                if (brandNotSelected && !await ConfirmUnselectedBrandAsync(draft)) return;
                 await Task.Run(() => { if (draft.ProductId == 0) service.AddProduct(currentUser, draft, purchaseUnits); else service.UpdateProduct(currentUser, draft, purchaseUnits, product.ReferenceUnitCost, product.SellingPrice, reason); });
                 success = true;
             }
             catch (InvalidOperationException ex) { ValidationText.Text = ex.Message; }
             catch (Exception) { ValidationText.Text = "Unable to save product. Check the database connection and try again."; }
-            finally { saving = false; FormBody.IsEnabled = SaveButton.IsEnabled = CancelButton.IsEnabled = true; SaveProgress.Visibility = Visibility.Collapsed; }
+            finally
+            {
+                saving = false;
+                FormBody.IsEnabled = CancelButton.IsEnabled = true;
+                SaveProgress.Visibility = Visibility.Collapsed;
+                RefreshBarcodeSaveState();
+                // Recheck after a failed write, including a concurrent duplicate.
+                if (!success && !dialogClosed)
+                {
+                    StartBarcodeCheck();
+                    StartNameWarningCheck();
+                }
+            }
             if (success) DialogResult = true;
         }
     }

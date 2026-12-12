@@ -210,6 +210,20 @@ namespace SmartMart360.Data.Repositories.Business.Products
             return Convert.ToInt64(cmd.ExecuteScalar()) > 0;
         }
 
+        // Advisory match only: include inactive products and treat two NULL brands as equal.
+        internal bool NameAndBrandExists(string name, int? brandId, int excludedId,
+            MySqlConnection con, MySqlTransaction transaction)
+        {
+            using MySqlCommand cmd = new MySqlCommand(@"SELECT EXISTS (
+                SELECT 1 FROM products
+                WHERE product_name = @name AND brand_id <=> @brand
+                    AND product_id <> @id)", con, transaction);
+            cmd.Parameters.AddWithValue("@name", name);
+            cmd.Parameters.AddWithValue("@brand", (object?)brandId ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@id", excludedId);
+            return Convert.ToInt64(cmd.ExecuteScalar()) != 0;
+        }
+
         private void AddProductParameters(MySqlCommand cmd, Product product)
         {
             cmd.Parameters.AddWithValue("@name", product.ProductName.Trim());

@@ -40,6 +40,40 @@ namespace SmartMart360.Data.Services.Business.Products
             return currentUser.IsActive && currentUser.Role == "Manager";
         }
 
+        // Read-only preflight. Add/Update still enforce uniqueness inside the write transaction.
+        public bool ProductBarcodeExists(User currentUser, string barcode, int excludedId)
+        {
+            if (string.IsNullOrWhiteSpace(barcode) || barcode.Trim().Length > 80)
+                throw new ArgumentException("Enter a barcode of up to 80 characters.");
+            if (!CanManageProducts(currentUser) || excludedId < 0)
+                throw new InvalidOperationException("Only a Manager can check barcodes for editing.");
+            using MySqlConnection con = DatabaseConnection.GetConnection();
+            con.Open();
+            using MySqlTransaction transaction = con.BeginTransaction(IsolationLevel.ReadCommitted);
+            CheckAccess(currentUser, false, con, transaction);
+            bool exists = repository.BarcodeExists(barcode.Trim(), excludedId, con, transaction);
+            transaction.Commit();
+            return exists;
+        }
+
+        // Advisory check. A matching name and brand does not prevent saving.
+        public bool ProductNameAndBrandExists(User currentUser, string name, int? brandId, int excludedId)
+        {
+            if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 150)
+                throw new ArgumentException("Enter a product name of up to 150 characters.");
+            if (!CanManageProducts(currentUser) || excludedId < 0)
+                throw new InvalidOperationException("Only a Manager can check product names for editing.");
+            if (brandId.HasValue && brandId.Value <= 0)
+                throw new ArgumentException("Invalid brand ID.");
+            using MySqlConnection con = DatabaseConnection.GetConnection();
+            con.Open();
+            using MySqlTransaction transaction = con.BeginTransaction(IsolationLevel.ReadCommitted);
+            CheckAccess(currentUser, false, con, transaction);
+            bool exists = repository.NameAndBrandExists(name.Trim(), brandId, excludedId, con, transaction);
+            transaction.Commit();
+            return exists;
+        }
+
         public bool CanViewCosts(User currentUser)
         {
             return currentUser.IsActive && (currentUser.Role == "Manager" || currentUser.Role == "Stock Keeper");

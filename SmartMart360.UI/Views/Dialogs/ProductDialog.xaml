@@ -26,11 +26,14 @@
                             <UniformGrid Columns="2">
                                 <StackPanel Margin="0,0,10,10">
                                     <TextBlock Text="Product name *" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
-                                    <ui:TextBox x:Name="NameBox" MaxLength="150" TextChanged="Input_Changed"/>
+                                    <ui:TextBox x:Name="NameBox" MaxLength="150" TextChanged="NameOrBrand_Changed"/>
+                                    <TextBlock x:Name="NameWarning" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" Foreground="{DynamicResource WarningColor}"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,10,10">
                                     <TextBlock Text="Barcode * (scan or type)" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
-                                    <ui:TextBox x:Name="BarcodeBox" MaxLength="80" TextChanged="Input_Changed"/>
+                                    <ui:TextBox x:Name="BarcodeBox" MaxLength="80" TextChanged="Barcode_Changed"/>
+                                    <TextBlock x:Name="BarcodeStatus" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                    <Button x:Name="RetryBarcodeButton" Content="Retry barcode check" Style="{StaticResource SecondaryButtonStyle}" Click="RetryBarcode_Click" HorizontalAlignment="Left" Margin="0,4,0,0" Visibility="Collapsed"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,10,10">
                                     <TextBlock Text="Category *" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
@@ -38,7 +41,7 @@
                                 </StackPanel>
                                 <StackPanel Margin="0,0,10,10">
                                     <TextBlock Text="Brand (optional)" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
-                                    <ComboBox x:Name="BrandBox" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Input_Changed"/>
+                                    <ComboBox x:Name="BrandBox" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="NameOrBrand_Changed"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,10,10">
                                     <TextBlock Text="Base / selling unit *" Margin="0,0,0,4" Foreground="{DynamicResource SecondaryTextColor}"/>
