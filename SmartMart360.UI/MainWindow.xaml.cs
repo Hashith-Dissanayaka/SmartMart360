@@ -11,6 +11,7 @@ using SmartMart360.UI.Themes;
 using SmartMart360.UI.Views.Users;
 using FluentWindow = Wpf.Ui.Controls.FluentWindow;
 using SmartMart360.UI.Views.Business.Products;
+using SmartMart360.UI.Views.Business.Purchasing;
 
 namespace SmartMart360.UI
 {
@@ -681,6 +682,12 @@ namespace SmartMart360.UI
                 MainContent.Content =
                     new ProductManagementPage(currentUser);
 
+                return;
+            }
+
+            if (pageTitle == "Suppliers")
+            {
+                MainContent.Content = new SupplierManagementPage(currentUser);
                 return;
             }
 
