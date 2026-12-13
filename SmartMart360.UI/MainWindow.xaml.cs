@@ -698,6 +698,12 @@ namespace SmartMart360.UI
                 return;
             }
 
+            if (pageTitle == "Purchase Orders")
+            {
+                MainContent.Content = new PurchaseOrderManagementPage(currentUser);
+                return;
+            }
+
             // Load the real user management interface after navigation authorization.
             if (pageTitle == "User Management")
             {
