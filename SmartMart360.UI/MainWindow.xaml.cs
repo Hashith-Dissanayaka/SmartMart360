@@ -692,6 +692,12 @@ namespace SmartMart360.UI
                 return;
             }
 
+            if (pageTitle == "Brands")
+            {
+                MainContent.Content = new BrandPage(currentUser);
+                return;
+            }
+
             if (pageTitle == "Suppliers")
             {
                 MainContent.Content = new SupplierManagementPage(currentUser);

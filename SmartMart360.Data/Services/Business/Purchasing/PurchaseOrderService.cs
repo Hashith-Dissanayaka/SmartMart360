@@ -231,16 +231,45 @@ namespace SmartMart360.Data.Services.Business.Purchasing
         // A new draft uses ID 0. Return the persisted object, including the final PO number.
         public PurchaseOrder AddDraft(User currentUser, PurchaseOrder draft)
         {
+            return AddNewOrder(currentUser, draft, false, false);
+        }
+
+        // A new Manager order is reviewed before saving and committed as Ordered in one transaction.
+        public PurchaseOrder AddConfirmedOrder(User currentUser, PurchaseOrder reviewed, bool acceptVariances = false)
+        {
+            return AddNewOrder(currentUser, reviewed, true, acceptVariances);
+        }
+
+        private PurchaseOrder AddNewOrder(User currentUser, PurchaseOrder draft, bool confirm, bool acceptVariances)
+        {
             if (draft == null || draft.PurchaseOrderId != 0)
                 throw new InvalidOperationException("A new purchase order must have no ID.");
             using MySqlConnection con = DatabaseConnection.GetConnection();
             con.Open();
             using MySqlTransaction transaction = con.BeginTransaction(IsolationLevel.ReadCommitted);
             CheckAccess(currentUser, true, con, transaction);
+            if (confirm && !CanManagePurchaseOrders(currentUser))
+                throw new InvalidOperationException("Only a Manager can directly confirm a new order.");
             PurchaseOrder prepared = PrepareDraft(currentUser, draft, null, con, transaction);
+            if (confirm)
+            {
+                // Preparation verifies the current supplier terms and product snapshots.
+                // Reject changes to the supplier name or the reviewed monetary total as well.
+                if (prepared.SupplierNameSnapshot != draft.SupplierNameSnapshot || prepared.OrderTotal != draft.OrderTotal)
+                    throw new InvalidOperationException("The reviewed order details have changed. Review the order again.");
+                string error = PurchaseOrderValidationService.ValidateForConfirmation(prepared);
+                if (error != "") throw new InvalidOperationException(error);
+                error = PurchaseOrderVarianceRules.ValidateApproval(prepared, acceptVariances);
+                if (error != "") throw new InvalidOperationException(error);
+            }
             prepared.PurchaseOrderId = repository.InsertDraft(prepared, con, transaction);
             repository.ReplaceDraftItems(prepared, con, transaction);
             repository.AddHistory(prepared.PurchaseOrderId, "Created", null, PurchaseOrderStatus.Draft, currentUser.UserId, null, con, transaction);
+            if (confirm)
+            {
+                PurchaseOrder current = RequireOrder(prepared.PurchaseOrderId, true, con, transaction);
+                ConfirmWithinTransaction(currentUser, current, acceptVariances, con, transaction);
+            }
             PurchaseOrder saved = RequireOrder(prepared.PurchaseOrderId, false, con, transaction);
             transaction.Commit();
             return saved;
@@ -277,6 +306,15 @@ namespace SmartMart360.Data.Services.Business.Purchasing
             CheckAccess(currentUser, true, con, transaction);
             PurchaseOrder current = RequireOrder(original.PurchaseOrderId, true, con, transaction);
             EnsureUnchanged(original, current);
+            ConfirmWithinTransaction(currentUser, current, acceptVariances, con, transaction);
+            PurchaseOrder saved = RequireOrder(current.PurchaseOrderId, false, con, transaction);
+            transaction.Commit();
+            return saved;
+        }
+
+        private void ConfirmWithinTransaction(User currentUser, PurchaseOrder current, bool acceptVariances,
+            MySqlConnection con, MySqlTransaction transaction)
+        {
             if (!PurchaseOrderApprovalRules.CanApprove(currentUser.Role, currentUser.UserId, current))
                 throw new InvalidOperationException("Only a Manager can approve a submitted order or confirm their own draft.");
             string error = PurchaseOrderValidationService.ValidateManualTransition(current.Status, PurchaseOrderStatus.Ordered, false);
@@ -285,11 +323,12 @@ namespace SmartMart360.Data.Services.Business.Purchasing
             string varianceError = PurchaseOrderVarianceRules.ValidateApproval(current, acceptVariances);
             if (varianceError != "") throw new InvalidOperationException(varianceError);
             repository.ConfirmOrder(current.PurchaseOrderId, currentUser.UserId, con, transaction);
+            string? reason = current.Status == PurchaseOrderStatus.Draft
+                ? "Manager directly confirmed own order (no independent approval)." : null;
+            if (PurchaseOrderVarianceRules.NeedsReview(current))
+                reason = (reason == null ? "" : reason + " ") + "Manager explicitly accepted price and/or credit terms variances.";
             repository.AddHistory(current.PurchaseOrderId, "Approved", current.Status, PurchaseOrderStatus.Ordered, currentUser.UserId,
-                PurchaseOrderVarianceRules.NeedsReview(current) ? "Manager explicitly accepted price and/or credit terms variances." : null, con, transaction);
-            PurchaseOrder saved = RequireOrder(current.PurchaseOrderId, false, con, transaction);
-            transaction.Commit();
-            return saved;
+                reason, con, transaction);
         }
 
         public PurchaseOrder CancelOrder(User currentUser, PurchaseOrder original, string? reason)

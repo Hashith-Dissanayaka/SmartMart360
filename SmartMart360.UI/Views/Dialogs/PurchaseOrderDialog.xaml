@@ -89,8 +89,8 @@
                             <TextBlock Text="01  Supplier &amp; order information" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,7"/>
                             <TextBlock x:Name="ReadOnlyHeader" TextWrapping="Wrap" Visibility="Collapsed"/>
                             <StackPanel x:Name="HeaderEditor">
-                                <!-- Independent Auto rows prevent a conditional field from stretching unrelated rows. -->
-                                <Grid>
+                                <!-- Keep payment controls together without stretching the supplier column. -->
+                                <Grid Margin="0,0,0,6">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="12"/>
@@ -99,57 +99,62 @@
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
-                                    <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,8">
-                                        <TextBlock Text="Supplier *" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
-                                        <ComboBox x:Name="SupplierBox" DisplayMemberPath="SupplierName" SelectionChanged="Supplier_Changed"/>
+                                    <StackPanel Grid.Column="0">
+                                        <StackPanel Margin="0,0,0,8">
+                                            <TextBlock Text="Supplier *" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                            <ComboBox x:Name="SupplierBox" DisplayMemberPath="SupplierName" SelectionChanged="Supplier_Changed"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,0,6">
+                                            <TextBlock Text="Expected delivery date (optional)" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="Clear" Click="ClearDelivery_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="5,0,0,0"/>
+                                                <DatePicker x:Name="DeliveryBox" CalendarStyle="{StaticResource PurchaseOrderCalendarStyle}" SelectedDateChanged="Header_Changed" DateValidationError="Delivery_DateValidationError"/>
+                                            </DockPanel>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,0,6">
+                                            <TextBlock Text="Order date" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                            <TextBlock x:Name="OrderDateText" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
                                     </StackPanel>
-                                    <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,8">
-                                        <TextBlock Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Text" Value="Default credit days (locked)"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsChecked, ElementName=CreditOverride}" Value="True">
-                                                            <Setter Property="Text" Value="Requested credit days (0–365)"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                        <ui:TextBox IsReadOnly="True" x:Name="CreditBox" MaxLength="3" TextChanged="Header_Changed"/>
+                                    <StackPanel Grid.Column="2">
+                                        <StackPanel Margin="0,0,0,8">
+                                            <TextBlock Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="Default credit days (locked)"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsChecked, ElementName=CreditOverride}" Value="True">
+                                                                <Setter Property="Text" Value="Requested credit days (0–365)"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                            <ui:TextBox IsReadOnly="True" x:Name="CreditBox" MaxLength="3" TextChanged="Header_Changed"/>
+                                            <CheckBox x:Name="CreditOverride" Checked="CreditOverride_Changed" Unchecked="CreditOverride_Changed" Margin="0,6,0,0">
+                                                <TextBlock Text="Request different payment terms" TextWrapping="Wrap"/>
+                                            </CheckBox>
+                                            <TextBlock x:Name="DefaultCreditText" Text="Select a supplier" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,5,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsChecked, ElementName=CreditOverride}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                        <StackPanel x:Name="CreditReasonPanel" Visibility="Collapsed" Margin="0,0,0,8">
+                                            <TextBlock Text="Credit terms change reason *" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                            <ui:TextBox x:Name="CreditReasonBox" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" MaxHeight="96" VerticalScrollBarVisibility="Auto" TextChanged="Header_Changed"/>
+                                            <TextBlock Text="Changed payment terms require Manager review." Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        </StackPanel>
                                     </StackPanel>
-                                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,6">
-                                        <TextBlock Text="Expected delivery date (optional)" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
-                                        <DockPanel>
-                                            <Button DockPanel.Dock="Right" Content="Clear" Click="ClearDelivery_Click" Style="{StaticResource SecondaryButtonStyle}" Margin="5,0,0,0"/>
-                                            <DatePicker x:Name="DeliveryBox" CalendarStyle="{StaticResource PurchaseOrderCalendarStyle}" SelectedDateChanged="Header_Changed" DateValidationError="Delivery_DateValidationError"/>
-                                        </DockPanel>
-                                    </StackPanel>
-                                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,6">
-                                        <TextBlock Text="Order date" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
-                                        <TextBlock x:Name="OrderDateText" Margin="0,6,0,0" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                    <Grid Grid.Row="2" Grid.ColumnSpan="3" Margin="0,0,0,6">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="12"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock x:Name="DefaultCreditText" Text="Select a supplier" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextColor}"/>
-                                        <CheckBox Grid.Column="2" x:Name="CreditOverride" Checked="CreditOverride_Changed" Unchecked="CreditOverride_Changed" VerticalAlignment="Center">
-                                            <TextBlock Text="Request different payment terms" TextWrapping="Wrap"/>
-                                        </CheckBox>
-                                    </Grid>
-                                    <StackPanel Grid.Row="3" Grid.ColumnSpan="3" x:Name="CreditReasonPanel" Visibility="Collapsed" Margin="0,0,0,8">
-                                        <TextBlock Text="Credit terms change reason *" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                                        <ui:TextBox x:Name="CreditReasonBox" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" MaxHeight="96" VerticalScrollBarVisibility="Auto" TextChanged="Header_Changed"/>
-                                        <TextBlock Text="Changed payment terms require Manager review." Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Row="4" Grid.ColumnSpan="3">
+                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="3">
                                         <TextBlock Text="Notes (optional)" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
                                         <ui:TextBox x:Name="NotesBox" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" Height="42" VerticalScrollBarVisibility="Auto" TextChanged="Header_Changed"/>
                                         <TextBlock Text="Credit terms are not a payment record. Stock is received through GRN later." Foreground="{DynamicResource SecondaryTextColor}" FontSize="12" TextWrapping="Wrap" Margin="0,5,0,0"/>
@@ -228,11 +233,6 @@
                             <CheckBox x:Name="PriceOverride" Checked="PriceOverride_Changed" Unchecked="PriceOverride_Changed" Margin="0,0,0,5">
                                 <TextBlock Text="Supplier has changed the purchase price / no reference price" TextWrapping="Wrap"/>
                             </CheckBox>
-                            <StackPanel x:Name="PriceReasonPanel" Visibility="Collapsed" Margin="0,0,0,6">
-                                <TextBlock Text="Supplier price change reason *" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,4"/>
-                                <ui:TextBox x:Name="PriceReasonBox" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" MaxHeight="96" VerticalScrollBarVisibility="Auto" TextChanged="Item_Changed"/>
-                                <TextBlock Text="Price changes require Manager review." Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                            </StackPanel>
                             <TextBlock x:Name="ReferenceText" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,5"/>
                             <UniformGrid x:Name="CalculationPanel" Columns="4" Visibility="Collapsed" Margin="0,0,0,6">
                                 <Border Background="{DynamicResource BackgroundColor}" CornerRadius="8" Padding="6" Margin="0,0,5,0">
@@ -262,6 +262,10 @@
                                 </Border>
                             </UniformGrid>
                             <TextBlock x:Name="PriceWarningText" Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,5"/>
+                            <StackPanel x:Name="PriceReasonPanel" Visibility="Collapsed" Margin="0,0,0,6">
+                                <TextBlock Text="Supplier price change reason *" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                <ui:TextBox x:Name="PriceReasonBox" MaxLength="500" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="48" MaxHeight="96" VerticalScrollBarVisibility="Auto" TextChanged="Item_Changed"/>
+                            </StackPanel>
                             <TextBlock x:Name="ReviewText" Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,5"/>
                             <TextBlock x:Name="ItemError" Foreground="{DynamicResource DangerColor}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,5"/>
                             <WrapPanel HorizontalAlignment="Right">
@@ -297,6 +301,50 @@
                         </StackPanel>
                     </Border>
                     <TextBlock x:Name="AuditText" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}"/>
+                    <!-- History is visible only in the existing read-only order details window. -->
+                    <Border x:Name="OrderHistoryCard" Style="{StaticResource DashboardCardStyle}" Padding="12" Margin="0,10,0,0" Visibility="Collapsed">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,6">
+                                <TextBlock x:Name="HistoryCountText" DockPanel.Dock="Right" Foreground="{DynamicResource SecondaryTextColor}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                <TextBlock Text="04  Order history" FontSize="16" FontWeight="SemiBold"/>
+                            </DockPanel>
+                            <TextBlock Text="Recorded status changes, users and reasons (oldest first)." Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                            <TextBlock x:Name="HistoryEmptyText" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            <ItemsControl x:Name="OrderHistoryItems">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="20"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="2" Background="{DynamicResource BorderColor}" HorizontalAlignment="Center" Margin="0,10,0,-6"/>
+                                            <Ellipse Width="10" Height="10" Fill="{DynamicResource PrimaryColor}" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,11,0,0"/>
+                                            <Border Grid.Column="1" Background="{DynamicResource BackgroundColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="7" Padding="10">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource TextColor}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding Metadata}" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                    <TextBlock Text="{Binding Transition}" Foreground="{DynamicResource TextColor}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                                    <TextBlock Text="{Binding Reason}" Foreground="{DynamicResource TextColor}" TextWrapping="Wrap">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Margin" Value="0,5,0,0"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Reason}" Value="">
+                                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
             <StackPanel Grid.Row="2" Margin="0,8,0,0">

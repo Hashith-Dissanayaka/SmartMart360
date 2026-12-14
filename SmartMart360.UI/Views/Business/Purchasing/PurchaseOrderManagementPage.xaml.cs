@@ -61,7 +61,8 @@ namespace SmartMart360.UI.Views.Business.Purchasing
             bool visible = CanCreate;
             if (reviewAction) visible = pendingReview;
             else if (action == "Confirm") visible = CanManage && !pendingReview;
-            else if (action == "Edit" || action == "Submit") visible = CanCreate && !pendingReview;
+            else if (action == "Submit") visible = currentUser.Role == "Stock Keeper" && CanCreate && !pendingReview;
+            else if (action == "Edit") visible = CanCreate && !pendingReview;
             button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             button.IsEnabled = visible && order != null && CanPerform(order, action);
         }
@@ -302,9 +303,17 @@ namespace SmartMart360.UI.Views.Business.Purchasing
                     configurations = await Task.Run(() => service.GetAvailableConfigurations(currentUser));
                 }
                 string reviewReason = "";
+                List<PurchaseOrderStatusHistory> history = new List<PurchaseOrderStatusHistory>();
+                if (id > 0 && (viewOnly || original.Status == PurchaseOrderStatus.Returned || original.Status == PurchaseOrderStatus.Rejected))
+                {
+                    history = await Task.Run(() => service.GetOrderHistory(currentUser, id));
+                    // A status action may have occurred between the two database reads.
+                    long latestHistoryId = history.Count == 0 ? 0 : history[history.Count - 1].StatusHistoryId;
+                    if (latestHistoryId != original.LatestStatusHistoryId)
+                        throw new InvalidOperationException("The order history has changed. Close and reopen the order to see the latest details.");
+                }
                 if (original.Status == PurchaseOrderStatus.Returned || original.Status == PurchaseOrderStatus.Rejected)
                 {
-                    List<PurchaseOrderStatusHistory> history = await Task.Run(() => service.GetOrderHistory(currentUser, id));
                     foreach (PurchaseOrderStatusHistory entry in history)
                     {
                         if (entry.StatusHistoryId == original.LatestStatusHistoryId && entry.NewStatus == original.Status)
@@ -316,7 +325,7 @@ namespace SmartMart360.UI.Views.Business.Purchasing
                 }
                 Loading.Visibility = Visibility.Collapsed;
                 if (!IsLoaded) return;
-                changed = ShowModal(new PurchaseOrderDialog(currentUser, original, viewOnly, suppliers, configurations, reviewReason));
+                changed = ShowModal(new PurchaseOrderDialog(currentUser, original, viewOnly, suppliers, configurations, reviewReason, history));
             }
             catch (InvalidOperationException ex) { await ShowMessage("Unable to open order", ex.Message); }
             catch (Exception) { await ShowMessage("Unable to open order", "Check the database connection and try again."); }
