@@ -28,11 +28,21 @@ namespace SmartMart360.Tests.Business.Purchasing
         [InlineData("Cashier", 1, PurchaseOrderStatus.Draft, false)]
         [InlineData("Admin", 1, PurchaseOrderStatus.Draft, false)]
         [InlineData("Stock Keeper", 0, PurchaseOrderStatus.Draft, false)]
-        public void EditAndSubmitPermission(string role, int userId, PurchaseOrderStatus status, bool expected)
+        public void EditPermissionAndStockKeeperSubmission(string role, int userId, PurchaseOrderStatus status, bool expected)
         {
             PurchaseOrder order = new PurchaseOrder { CreatedBy = 1, Status = status };
             Assert.Equal(expected, PurchaseOrderApprovalRules.CanEdit(role, userId, order));
-            Assert.Equal(expected, PurchaseOrderApprovalRules.CanSubmit(role, userId, order));
+            Assert.Equal(role == "Stock Keeper" && expected, PurchaseOrderApprovalRules.CanSubmit(role, userId, order));
+        }
+        [Theory]
+        [InlineData(1, PurchaseOrderStatus.Draft)]
+        [InlineData(1, PurchaseOrderStatus.Returned)]
+        [InlineData(2, PurchaseOrderStatus.Draft)]
+        [InlineData(2, PurchaseOrderStatus.Returned)]
+        public void ManagerCannotSubmitAnyDraft(int userId, PurchaseOrderStatus status)
+        {
+            PurchaseOrder order = new PurchaseOrder { CreatedBy = 1, Status = status };
+            Assert.False(PurchaseOrderApprovalRules.CanSubmit("Manager", userId, order));
         }
         [Theory]
         [InlineData("Manager", 1, PurchaseOrderStatus.Draft, true)]

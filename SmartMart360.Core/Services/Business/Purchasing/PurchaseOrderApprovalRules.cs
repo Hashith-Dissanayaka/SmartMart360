@@ -23,7 +23,7 @@ namespace SmartMart360.Core.Services.Business.Purchasing
 
         public static bool CanSubmit(string role, int userId, PurchaseOrder order)
         {
-            return CanEdit(role, userId, order);
+            return role == "Stock Keeper" && CanEdit(role, userId, order);
         }
 
         public static bool CanApprove(string role, int userId, PurchaseOrder order)

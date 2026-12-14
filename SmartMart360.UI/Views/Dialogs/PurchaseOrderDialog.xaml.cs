@@ -28,6 +28,7 @@ namespace SmartMart360.UI.Views.Dialogs
         private int editingIndex = -1;
         private ConfigurationOption? selectedConfiguration;
         private bool dirty, savedSuccessfully;
+        private bool DirectConfirmation => original.PurchaseOrderId == 0 && service.CanManagePurchaseOrders(currentUser);
 
         private class ConfigurationOption
         {
@@ -37,7 +38,8 @@ namespace SmartMart360.UI.Views.Dialogs
             public string AddedText { get; set; } = "";
         }
         public PurchaseOrderDialog(User user, PurchaseOrder order, bool viewOnly,
-            List<Supplier> suppliers, List<PurchaseOrderItem> availableConfigurations, string reviewReason = "")
+            List<Supplier> suppliers, List<PurchaseOrderItem> availableConfigurations, string reviewReason = "",
+            List<PurchaseOrderStatusHistory>? history = null)
         {
             currentUser = user;
             original = order;
@@ -69,7 +71,8 @@ namespace SmartMart360.UI.Views.Dialogs
             }
             else
             {
-                if (original.Status == PurchaseOrderStatus.Returned) SaveButton.Content = "Save corrections";
+                if (DirectConfirmation) SaveButton.Content = "Review & confirm order";
+                else if (original.Status == PurchaseOrderStatus.Returned) SaveButton.Content = "Save corrections";
                 SupplierBox.ItemsSource = suppliers;
                 foreach (Supplier supplier in suppliers)
                     if (supplier.SupplierId == original.SupplierId) { SupplierBox.SelectedItem = supplier; break; }
@@ -98,10 +101,69 @@ namespace SmartMart360.UI.Views.Dialogs
                 // Show the review reason near the heading so it is visible before editing.
                 Subtitle.Text += "  •  Manager reason: " + reviewReason;
             }
+            if (readOnly && original.PurchaseOrderId > 0)
+                DisplayOrderHistory(history);
             ready = true;
             RefreshItems();
             ValidateEditor();
         }
+        // Read-only presentation of the existing database audit entries.
+        public class HistoryDisplayRow
+        {
+            public string Title { get; set; } = "";
+            public string Metadata { get; set; } = "";
+            public string Transition { get; set; } = "";
+            public string Reason { get; set; } = "";
+        }
+
+        private void DisplayOrderHistory(List<PurchaseOrderStatusHistory>? history)
+        {
+            OrderHistoryCard.Visibility = Visibility.Visible;
+            if (history == null || history.Count == 0)
+            {
+                HistoryEmptyText.Text = history == null ? "Order history was not loaded." : "No history has been recorded for this order.";
+                HistoryEmptyText.Visibility = Visibility.Visible;
+                return;
+            }
+
+            List<HistoryDisplayRow> rows = new List<HistoryDisplayRow>();
+            foreach (PurchaseOrderStatusHistory entry in history)
+            {
+                string title = entry.EventType;
+                if (entry.EventType == "Created") title = "Order created";
+                else if (entry.EventType == "Submitted")
+                    title = entry.PreviousStatus == PurchaseOrderStatus.Returned ? "Resubmitted for approval" : "Submitted for approval";
+                else if (entry.EventType == "Approved")
+                    title = entry.PreviousStatus == PurchaseOrderStatus.Draft && entry.NewStatus == PurchaseOrderStatus.Ordered
+                        ? "Manager direct confirmation" : "Order approved";
+                else if (entry.EventType == "Returned") title = "Returned for correction";
+                else if (entry.EventType == "Rejected") title = "Order rejected";
+                else if (entry.EventType == "Cancelled") title = "Order cancelled";
+                else if (entry.EventType == "Closed") title = "Order closed";
+
+                string actor = entry.ChangedByNameSnapshot ?? "";
+                if (string.IsNullOrWhiteSpace(actor))
+                    actor = entry.ChangedBy.HasValue ? "User #" + entry.ChangedBy.Value : "User not recorded";
+                if (!string.IsNullOrWhiteSpace(entry.ChangedByRoleSnapshot))
+                    actor += "  •  " + entry.ChangedByRoleSnapshot;
+
+                string status = PurchaseOrderStatusText.ToDatabaseValue(entry.NewStatus);
+                if (entry.PreviousStatus.HasValue)
+                    status = PurchaseOrderStatusText.ToDatabaseValue(entry.PreviousStatus.Value) + " → " + status;
+                else status = "Status: " + status;
+
+                rows.Add(new HistoryDisplayRow
+                {
+                    Title = title,
+                    Metadata = actor + "  •  " + DateText(entry.ChangedAt),
+                    Transition = status,
+                    Reason = string.IsNullOrWhiteSpace(entry.Reason) ? "" : "Reason / note: " + entry.Reason
+                });
+            }
+            OrderHistoryItems.ItemsSource = rows;
+            HistoryCountText.Text = rows.Count + (rows.Count == 1 ? " event" : " events");
+        }
+
         private string DateText(DateTime? value)
         {
             if (value.HasValue) return value.Value.ToString("yyyy-MM-dd HH:mm");
@@ -482,7 +544,7 @@ namespace SmartMart360.UI.Views.Dialogs
         {
             if (!ready || changing || readOnly || saving) return;
             bool pending = PendingItem();
-            bool valid = TryItem(out PurchaseOrderItem? candidate, out string itemError);
+            bool valid = TryItem(out _, out string itemError);
             bool searching = selectedConfiguration == null && editingIndex < 0 && QuantityBox.Text.Trim() == "" && CostBox.Text.Trim() == "";
             ShowText(ItemError, pending && !searching ? itemError : "");
             AddItemButton.Content = editingIndex < 0 ? "Add item" : "Update item";
@@ -497,28 +559,13 @@ namespace SmartMart360.UI.Views.Dialogs
                 if (option.Item.ReferencePurchaseCost == 0) ShowText(PriceWarningText, "No reference price — enter a supplier quote and reason for Manager review.");
                 ReferenceText.Text = "1 " + option.Item.PurchaseUnitSnapshot + " = " + option.Item.ConversionFactor.ToString("0.###") + " " + option.Item.BaseUnitSnapshot + (option.Item.PurchaseAllowsDecimal ? "  •  Decimal quantity allowed" : "  •  Whole quantities only");
             }
-            if (valid && candidate != null)
-            {
-                CalculationPanel.Visibility = Visibility.Visible;
-                ReferenceCostText.Text = "Rs. " + candidate.ReferencePurchaseCost.ToString("N2");
-                CalculationText.Text = candidate.OrderedBaseQuantity.ToString("0.###") + " " + candidate.BaseUnitSnapshot;
-                LineTotalText.Text = "Rs. " + candidate.LineTotal.ToString("N2");
-                decimal difference = PurchaseOrderCalculationService.CalculatePriceDifference(candidate.ReferencePurchaseCost, candidate.OrderPurchaseCost);
-                PriceDifferenceText.Text = SignedNumber(difference, "Rs. ");
-                string color = "SecondaryTextColor";
-                if (difference > 0) color = "WarningColor";
-                else if (difference < 0) color = "SuccessColor";
-                PriceDifferenceText.SetResourceReference(TextBlock.ForegroundProperty, color);
-                if (candidate.ReferencePurchaseCost > 0)
-                {
-                    decimal percent = difference / candidate.ReferencePurchaseCost * 100m;
-                    PercentText.Text = SignedNumber(percent, "") + "%";
-                    if (difference != 0)
-                        ShowText(PriceWarningText, "Manager review required for this price change.");
-                }
-                else { PercentText.Text = "No reference cost for percentage comparison."; ShowText(PriceWarningText, "No reference price — Manager review required."); }
-            }
+            UpdateCalculationPreview();
             bool headerValid = TryDraft(out PurchaseOrder draft, out string headerError);
+            if (headerValid && DirectConfirmation)
+            {
+                headerError = PurchaseOrderValidationService.ValidateForConfirmation(draft);
+                headerValid = headerError == "";
+            }
             ValidationText.SetResourceReference(TextBlock.ForegroundProperty, headerValid && pending ? "WarningColor" : "DangerColor");
             string message = "";
             if (!headerValid) message = headerError;
@@ -526,6 +573,63 @@ namespace SmartMart360.UI.Views.Dialogs
             ShowText(ValidationText, message);
             SaveButton.IsEnabled = headerValid && !pending;
             UpdateLineActions();
+        }
+        // Display-only calculations must not depend on the mandatory price change reason.
+        // TryItem still performs all validation before Add/Update and Save.
+        private void UpdateCalculationPreview()
+        {
+            if (!(selectedConfiguration is ConfigurationOption option)) return;
+
+            PurchaseOrderItem item = option.Item;
+            CalculationPanel.Visibility = Visibility.Visible;
+            ReferenceCostText.Text = "Rs. " + item.ReferencePurchaseCost.ToString("N2");
+            CalculationText.Text = "—";
+            LineTotalText.Text = "—";
+            PriceDifferenceText.Text = "—";
+            PercentText.Text = "";
+            PriceDifferenceText.SetResourceReference(TextBlock.ForegroundProperty, "SecondaryTextColor");
+
+            bool validCost = decimal.TryParse(CostBox.Text.Trim(), NumberStyles.AllowDecimalPoint,
+                CultureInfo.CurrentCulture, out decimal cost)
+                && PurchaseOrderCalculationService.IsValidPurchaseCost(cost) && cost > 0;
+
+            if (validCost && PurchaseOrderCalculationService.IsValidPurchaseCost(item.ReferencePurchaseCost))
+            {
+                if (item.ReferencePurchaseCost == 0)
+                {
+                    PriceDifferenceText.Text = "No reference price";
+                    PercentText.Text = "Not comparable";
+                    ShowText(PriceWarningText, "No reference price — Manager review required.");
+                }
+                else
+                {
+                    decimal difference = PurchaseOrderCalculationService.CalculatePriceDifference(item.ReferencePurchaseCost, cost);
+                    PriceDifferenceText.Text = SignedNumber(difference, "Rs. ");
+                    string color = "SecondaryTextColor";
+                    if (difference > 0) color = "WarningColor";
+                    else if (difference < 0) color = "SuccessColor";
+                    PriceDifferenceText.SetResourceReference(TextBlock.ForegroundProperty, color);
+                    PercentText.Text = SignedNumber(difference / item.ReferencePurchaseCost * 100m, "") + "%";
+                    if (difference != 0) ShowText(PriceWarningText, "Manager review required for this price change.");
+                }
+            }
+
+            bool validQuantity = decimal.TryParse(QuantityBox.Text.Trim(), NumberStyles.AllowDecimalPoint,
+                CultureInfo.CurrentCulture, out decimal quantity)
+                && PurchaseOrderCalculationService.IsValidPositiveQuantity(quantity)
+                && (item.PurchaseAllowsDecimal || quantity == decimal.Truncate(quantity));
+            if (!validQuantity) return;
+
+            try
+            {
+                decimal baseQuantity = PurchaseOrderCalculationService.CalculateBaseQuantity(quantity, item.ConversionFactor);
+                if (!item.BaseAllowsDecimal && baseQuantity != decimal.Truncate(baseQuantity)) return;
+                CalculationText.Text = baseQuantity.ToString("0.###") + " " + item.BaseUnitSnapshot;
+                if (validCost)
+                    LineTotalText.Text = "Rs. " + PurchaseOrderCalculationService.CalculateLineTotal(quantity, cost).ToString("N2");
+            }
+            catch (ArgumentException) { }
+            catch (OverflowException) { }
         }
         private void UpdateLineActions()
         {
@@ -600,6 +704,19 @@ namespace SmartMart360.UI.Views.Dialogs
         {
             if (readOnly || saving || PendingItem()) return;
             if (!TryDraft(out PurchaseOrder draft, out string error)) { ShowText(ValidationText, error); return; }
+            bool directConfirm = DirectConfirmation;
+            bool acceptedVariances = false;
+            if (directConfirm)
+            {
+                error = PurchaseOrderValidationService.ValidateForConfirmation(draft);
+                if (error != "") { ShowText(ValidationText, error); return; }
+                PurchaseOrderCalculationService.RecalculateOrder(draft);
+                // Review the exact snapshot before opening any write transaction.
+                PurchaseOrderStatusDialog review = new PurchaseOrderStatusDialog(draft, "Confirm");
+                review.Owner = this;
+                if (review.ShowDialog() != true) return;
+                acceptedVariances = review.AcceptedVariances;
+            }
             saving = true;
             FormBody.IsEnabled = SaveButton.IsEnabled = CancelButton.IsEnabled = false;
             SaveProgress.Visibility = Visibility.Visible;
@@ -608,7 +725,8 @@ namespace SmartMart360.UI.Views.Dialogs
             try
             {
                 PurchaseOrder result;
-                if (draft.PurchaseOrderId == 0) result = await Task.Run(() => service.AddDraft(currentUser, draft));
+                if (directConfirm) result = await Task.Run(() => service.AddConfirmedOrder(currentUser, draft, acceptedVariances));
+                else if (draft.PurchaseOrderId == 0) result = await Task.Run(() => service.AddDraft(currentUser, draft));
                 else result = await Task.Run(() => service.UpdateDraft(currentUser, draft, original));
                 saved = true;
             }
