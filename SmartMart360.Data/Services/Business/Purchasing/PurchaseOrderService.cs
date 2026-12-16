@@ -342,10 +342,24 @@ namespace SmartMart360.Data.Services.Business.Purchasing
             EnsureUnchanged(original, current);
             if (!PurchaseOrderApprovalRules.CanCancel(currentUser.Role, currentUser.UserId, current))
                 throw new InvalidOperationException("You cannot cancel this order.");
-            // GRN does not exist yet; accepted quantity verification must be integrated before receiving is enabled.
-            // GRN integration must lock this same parent row and verify accepted quantities
-            // from confirmed GRN items before cancellation. Do not expose manual receipt/close.
-            string error = PurchaseOrderValidationService.ValidateManualTransition(current.Status, PurchaseOrderStatus.Cancelled, false, reason);
+            // GRN confirmation locks the same parent row. Check actual accepted stock,
+            // not a UI quantity or only the displayed PO status.
+            bool hasAcceptedGoods;
+            using (MySqlCommand cmd = new MySqlCommand(@"SELECT EXISTS(SELECT 1 FROM grn_items i
+                INNER JOIN goods_received_notes g ON g.grn_id = i.grn_id
+                WHERE g.purchase_order_id = @id AND g.status = 'Completed' AND i.accepted_base_quantity > 0)", con, transaction))
+            {
+                cmd.Parameters.AddWithValue("@id", current.PurchaseOrderId);
+                hasAcceptedGoods = Convert.ToBoolean(cmd.ExecuteScalar());
+            }
+            using (MySqlCommand cmd = new MySqlCommand(@"SELECT EXISTS(SELECT 1 FROM goods_received_notes
+                WHERE purchase_order_id = @id AND status = 'Draft')", con, transaction))
+            {
+                cmd.Parameters.AddWithValue("@id", current.PurchaseOrderId);
+                if (Convert.ToBoolean(cmd.ExecuteScalar()))
+                    throw new InvalidOperationException("Cancel or complete draft GRNs before cancelling this purchase order.");
+            }
+            string error = PurchaseOrderValidationService.ValidateManualTransition(current.Status, PurchaseOrderStatus.Cancelled, hasAcceptedGoods, reason);
             if (error != "") throw new InvalidOperationException(error);
             repository.CancelOrder(current.PurchaseOrderId, currentUser.UserId, reason!.Trim(), con, transaction);
             repository.AddHistory(current.PurchaseOrderId, "Cancelled", current.Status, PurchaseOrderStatus.Cancelled, currentUser.UserId, reason.Trim(), con, transaction);

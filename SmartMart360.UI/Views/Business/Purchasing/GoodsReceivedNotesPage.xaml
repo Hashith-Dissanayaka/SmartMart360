@@ -1,0 +1,167 @@
+﻿<UserControl x:Class="SmartMart360.UI.Views.Business.Purchasing.GoodsReceivedNotesPage"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ FontFamily="Segoe UI" Foreground="{DynamicResource TextColor}" Loaded="Page_Loaded">
+    <UserControl.Resources>
+        <Style x:Key="GrnActionStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="2"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid x:Name="PageRoot">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,14">
+            <Button DockPanel.Dock="Right" Content="Refresh" Click="Refresh_Click" Style="{StaticResource SecondaryButtonStyle}"/>
+            <StackPanel>
+                <TextBlock Text="Goods Received Notes" FontSize="24" FontWeight="SemiBold"/>
+                <TextBlock Text="Record deliveries, rejected goods and accepted stock batches" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+            </StackPanel>
+        </DockPanel>
+        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource DashboardCardStyle}" Margin="0,0,6,0">
+                <StackPanel>
+                    <TextBlock Text="Total GRNs" Foreground="{DynamicResource SecondaryTextColor}"/>
+                    <TextBlock x:Name="TotalText" FontSize="25" FontWeight="SemiBold" Text="—"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource DashboardCardStyle}" Margin="0,0,6,0">
+                <StackPanel>
+                    <TextBlock Text="Draft" Foreground="{DynamicResource SecondaryTextColor}"/>
+                    <TextBlock x:Name="DraftText" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource WarningColor}" Text="—"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource DashboardCardStyle}" Margin="0,0,6,0">
+                <StackPanel>
+                    <TextBlock Text="Completed" Foreground="{DynamicResource SecondaryTextColor}"/>
+                    <TextBlock x:Name="CompletedText" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource SuccessColor}" Text="—"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource DashboardCardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Awaiting delivery" Foreground="{DynamicResource SecondaryTextColor}"/>
+                    <TextBlock x:Name="OpenOrdersText" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}" Text="—"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+        <Border Grid.Row="2" Style="{StaticResource DashboardCardStyle}" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="0,0,10,0">
+                    <TextBlock Text="Select approved purchase order" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="OrderPicker" MinHeight="34" SelectionChanged="OrderPicker_SelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding PoNumber}" FontWeight="SemiBold"/>
+                                    <TextBlock Text="  ·  "/>
+                                    <TextBlock Text="{Binding SupplierNameSnapshot}"/>
+                                    <TextBlock Text="  ·  "/>
+                                    <TextBlock Text="{Binding Status}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <Button x:Name="NewButton" Grid.Column="1" Content="+ New GRN" Style="{StaticResource PrimaryButtonStyle}" Click="New_Click" VerticalAlignment="Bottom" Margin="0,0,6,0" IsEnabled="False"/>
+                <Button x:Name="CloseOrderButton" Grid.Column="2" Content="Close remaining PO" Style="{StaticResource SecondaryButtonStyle}" Click="CloseOrder_Click" VerticalAlignment="Bottom" IsEnabled="False" ToolTip="Manager only: close an incomplete order without adding stock"/>
+            </Grid>
+        </Border>
+        <Grid Grid.Row="3" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="180"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="Search GRN, PO, supplier or delivery reference" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4"/>
+                <TextBox x:Name="SearchBox" MinHeight="34" Padding="8,5" TextChanged="Filter_Changed" Background="{DynamicResource InputColor}" Foreground="{DynamicResource TextColor}" BorderBrush="{DynamicResource BorderColor}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="Status" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4"/>
+                <ComboBox x:Name="StatusFilter" MinHeight="34" SelectionChanged="Filter_Changed"/>
+            </StackPanel>
+        </Grid>
+        <Border Grid.Row="4" Style="{StaticResource DashboardCardStyle}" Padding="0">
+            <Grid>
+                <DataGrid x:Name="NotesTable" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" SelectionUnit="FullRow" MinRowHeight="44" HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource BorderColor}" Background="{DynamicResource CardColor}" RowBackground="{DynamicResource CardColor}" Foreground="{DynamicResource TextColor}" HorizontalScrollBarVisibility="Auto">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="GRN number" Binding="{Binding GrnNumber}" Width="160"/>
+                        <DataGridTextColumn Header="PO number" Binding="{Binding PoNumber}" Width="155"/>
+                        <DataGridTextColumn Header="Supplier" Binding="{Binding SupplierName}" Width="*" MinWidth="140"/>
+                        <DataGridTextColumn Header="Received date" Binding="{Binding ReceivedDate,StringFormat={}{0:yyyy-MM-dd}}" Width="110"/>
+                        <DataGridTextColumn Header="Delivery ref." Binding="{Binding DeliveryReference}" Width="120"/>
+                        <DataGridTextColumn Header="Accepted (Rs.)" Binding="{Binding AcceptedTotal,StringFormat={}{0:N2}}" Width="130"/>
+                        <DataGridTemplateColumn Header="Status" Width="110">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border CornerRadius="6" BorderThickness="1" Padding="6,3" Margin="3" HorizontalAlignment="Left">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Completed">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Draft">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource WarningColor}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Cancelled">
+                                                        <Setter Property="BorderBrush" Value="{DynamicResource DangerColor}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Status}"/>
+                                            <TextBlock Text="Price review" FontSize="10" Foreground="{DynamicResource WarningColor}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding PriceReviewRequired}" Value="True">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style></TextBlock>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Actions" Width="126">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Style="{StaticResource GrnActionStyle}" Click="View_Click" ToolTip="View details" AutomationProperties.Name="View details">
+                                            <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="16"/>
+                                        </Button>
+                                        <Button Style="{StaticResource GrnActionStyle}" Click="Edit_Click" ToolTip="Edit or confirm draft" AutomationProperties.Name="Edit or confirm draft" Tag="Edit" Loaded="Action_Loaded" DataContextChanged="Action_Changed">
+                                            <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="16"/>
+                                        </Button>
+                                        <Button Style="{StaticResource GrnActionStyle}" Click="Cancel_Click" ToolTip="Cancel draft" AutomationProperties.Name="Cancel draft" Tag="Cancel" Loaded="Action_Loaded" DataContextChanged="Action_Changed">
+                                            <TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{DynamicResource DangerColor}"/>
+                                        </Button>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock x:Name="EmptyText" Text="No GRNs found." HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource SecondaryTextColor}" IsHitTestVisible="False"/>
+            </Grid>
+        </Border>
+        <TextBlock x:Name="ResultText" Grid.Row="5" Margin="0,8,0,0" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+    </Grid>
+</UserControl>

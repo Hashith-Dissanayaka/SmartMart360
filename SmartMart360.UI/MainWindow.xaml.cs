@@ -678,6 +678,16 @@ namespace SmartMart360.UI
         // Reuse the placeholder until real module pages are implemented
         private void ShowPage(string pageTitle)
         {
+
+            if (pageTitle == "Goods Received Notes")
+            {
+                MainContent.Content =
+                    new SmartMart360.UI.Views.Business.Purchasing
+                        .GoodsReceivedNotesPage(currentUser);
+
+                return;
+            }
+
             if (pageTitle == "Products")
             {
                 MainContent.Content =
