@@ -755,6 +755,13 @@ namespace SmartMart360.UI
             }
 
 
+            if (pageTitle == "Smart Racks")
+            {
+                MainContent.Content = new SmartRacksPage(currentUser);
+                return;
+            }
+
+
             // Restore the original placeholder for pages not implemented yet.
             MainContent.Content = placeholderContent;
 
