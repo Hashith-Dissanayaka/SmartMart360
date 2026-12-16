@@ -14,6 +14,7 @@ using SmartMart360.UI.Views.Business.Products;
 using SmartMart360.UI.Views.Business.Purchasing;
 using SmartMart360.UI.Views.Business.MasterData;
 using SmartMart360.UI.Views.Business.Inventory;
+using SmartMart360.UI.Views.Business.Sales;
 
 namespace SmartMart360.UI
 {
@@ -761,6 +762,16 @@ namespace SmartMart360.UI
                 return;
             }
 
+            if (pageTitle == "Point of Sale" ||
+                pageTitle == "Sales History" ||
+                pageTitle == "Returns & Refunds" ||
+                pageTitle == "Cashier Shifts")
+            {
+                MainContent.Content =
+                    new PosPage(currentUser, pageTitle);
+
+                return;
+            }
 
             // Restore the original placeholder for pages not implemented yet.
             MainContent.Content = placeholderContent;
