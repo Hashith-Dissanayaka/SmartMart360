@@ -15,6 +15,7 @@ using SmartMart360.UI.Views.Business.Purchasing;
 using SmartMart360.UI.Views.Business.MasterData;
 using SmartMart360.UI.Views.Business.Inventory;
 using SmartMart360.UI.Views.Business.Sales;
+using SmartMart360.UI.Views.Dashboards;
 
 namespace SmartMart360.UI
 {
@@ -716,6 +717,18 @@ namespace SmartMart360.UI
                 return;
             }
 
+            // START: DEV02-004  EXPENSES TEST ROUTE
+
+            if (pageTitle == "Expenses")
+            {
+                MainContent.Content =
+                    new SmartMart360.UI.Views.Business.Finance
+                        .ExpensesPage(currentUser);
+
+                return;
+            }
+
+
             if (pageTitle == "Suppliers")
             {
                 MainContent.Content = new SupplierManagementPage(currentUser);
@@ -769,6 +782,15 @@ namespace SmartMart360.UI
             {
                 MainContent.Content =
                     new PosPage(currentUser, pageTitle);
+
+                return;
+            }
+
+            if (pageTitle == "Dashboard" &&
+                currentUser.Role == "Manager")
+            {
+                MainContent.Content =
+                    new ManagerDashboard(currentUser);
 
                 return;
             }
