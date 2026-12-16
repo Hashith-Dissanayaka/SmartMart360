@@ -13,6 +13,7 @@ using FluentWindow = Wpf.Ui.Controls.FluentWindow;
 using SmartMart360.UI.Views.Business.Products;
 using SmartMart360.UI.Views.Business.Purchasing;
 using SmartMart360.UI.Views.Business.MasterData;
+using SmartMart360.UI.Views.Business.Inventory;
 
 namespace SmartMart360.UI
 {
@@ -734,6 +735,18 @@ namespace SmartMart360.UI
                 MainContent.Content = new UserManagementPage(currentUser);
                 return;
             }
+
+            if (pageTitle == "Warehouse" ||
+                pageTitle == "Stock Batches" ||
+                pageTitle == "Stock Movements" ||
+                pageTitle == "Expiry Management")
+            {
+                MainContent.Content =
+                    new WarehousePage(currentUser, pageTitle);
+
+                return;
+            }
+
 
             // Restore the original placeholder for pages not implemented yet.
             MainContent.Content = placeholderContent;
