@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Globalization;
+using SmartMart360.Core.Services.Business.Inventory;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -16,20 +18,21 @@ namespace SmartMart360.UI.Views.Business.Inventory
         private readonly string page;
         private readonly WarehouseService service = new();
         private WarehouseSnapshot? snapshot;
-        private bool ready, loading, binding;
+        private bool ready, loading, binding, saving;
+        private readonly StockControlService stockControl = new();
         private bool? compactLayout;
-        private string AllFilter => page == "Expiry Management" ? "All dated stock" : page == "Warehouse" ? "All products" : page == "Stock Batches" ? "All batches" : "All movements";
+        private string AllFilter => page == "Expiry Management" ? "All dated stock" : page == "Warehouse" ? "All products" : (page == "Stock Batches" || page == "Batch Recall") ? "All batches" : "All movements";
 
         public WarehousePage(User user, string pageTitle = "Warehouse")
         {
             currentUser = user;
             page = pageTitle;
-            if (page != "Warehouse" && page != "Stock Batches" && page != "Stock Movements" && page != "Expiry Management")
+            if (page != "Warehouse" && page != "Stock Batches" && page != "Stock Movements" && page != "Expiry Management" && page != "Batch Recall")
                 throw new ArgumentException("Invalid inventory page.");
             InitializeComponent();
             PageTitle.Text = page;
             ProductsGrid.Visibility = page == "Warehouse" ? Visibility.Visible : Visibility.Collapsed;
-            BatchesGrid.Visibility = page == "Stock Batches" || page == "Expiry Management" ? Visibility.Visible : Visibility.Collapsed;
+            BatchesGrid.Visibility = page == "Stock Batches" || page == "Expiry Management" || page == "Batch Recall" ? Visibility.Visible : Visibility.Collapsed;
             MovementsGrid.Visibility = page == "Stock Movements" ? Visibility.Visible : Visibility.Collapsed;
             if (page == "Warehouse")
             {
@@ -45,6 +48,11 @@ namespace SmartMart360.UI.Views.Business.Inventory
             {
                 PageSubtitle.Text = "Review the recorded inventory movement audit trail.";
                 TableTitle.Text = "Stock movement history";
+            }
+            else if (page == "Batch Recall")
+            {
+                PageSubtitle.Text = "Quarantine suspect batches, inspect recall history and dispose of confirmed unsafe stock.";
+                TableTitle.Text = "Batch recall register";
             }
             else
             {
@@ -79,6 +87,12 @@ namespace SmartMart360.UI.Views.Business.Inventory
                 PageGlyph.Text = "\uE81C";
                 OverviewTitle.Text = "Movement activity";
                 InspectorHeading.Text = "Movement audit details";
+            }
+            else if (page == "Batch Recall")
+            {
+                PageGlyph.Text = "\uE7BA";
+                OverviewTitle.Text = "Batch recall overview";
+                InspectorHeading.Text = "Recall and control history";
             }
             else
             {
@@ -124,7 +138,8 @@ namespace SmartMart360.UI.Views.Business.Inventory
         {
             string[] options;
             if (page == "Warehouse") options = new[] { AllFilter, "In stock", "Low stock", "Out of stock", "Restricted", "Contains restricted stock", "Inactive" };
-            else if (page == "Stock Batches") options = new[] { AllFilter, "In stock", "Depleted", "In date", "Expiring soon", "Expires today", "Expired", "Missing expiry", "No expiry" };
+            else if (page == "Batch Recall") options = new[] { AllFilter, "Recalled", "Not recalled" };
+            else if (page == "Stock Batches") options = new[] { AllFilter, "Recalled", "In stock", "Depleted", "In date", "Expiring soon", "Expires today", "Expired", "Missing expiry", "No expiry" };
             else if (page == "Expiry Management") options = new[] { AllFilter, "Needs attention", "Expiring soon", "Expires today", "Expired", "Missing expiry", "In date" };
             else
             {
@@ -145,7 +160,7 @@ namespace SmartMart360.UI.Views.Business.Inventory
 
         private async Task ReloadAsync()
         {
-            if (!ready || loading) return;
+            if (!ready || loading || saving) return;
             loading = true;
             RefreshButton.IsEnabled = false;
             EmptyText.Text = "Loading warehouse records…";
@@ -181,7 +196,7 @@ namespace SmartMart360.UI.Views.Business.Inventory
                 CountText.Text = "Unavailable";
                 EmptyText.Text = "Unable to load records. Click Refresh to try again.";
                 EmptyText.Visibility = Visibility.Visible;
-                FooterText.Text = ex is InvalidOperationException ? "Unable to load inventory. Check account access and database configuration." : "Database read failed. Check your connection and GRN migration 009.";
+                FooterText.Text = ex is InvalidOperationException ? "Unable to load inventory. Check account access and database configuration." : "Database read failed. Check your connection and GRN migration 009 and stock control migration 013.";
             }
             finally { loading = false; RefreshButton.IsEnabled = true; }
         }
@@ -195,8 +210,10 @@ namespace SmartMart360.UI.Views.Business.Inventory
                 SetMetrics("Catalog products", products.Count, "In stock", products.Count(p => p.Status == "In stock"), "Low stock", products.Count(p => p.Status == "Low stock"), "Out / restricted", products.Count(p => p.Status == "Out of stock" || p.Status == "Restricted"));
             else if (page == "Stock Batches")
                 SetMetrics("Recorded batches", batches.Count, "With stock", batches.Count(b => b.Quantity > 0), "Expiring soon", batches.Count(b => b.Quantity > 0 && b.ExpiryStatus == "Expiring soon"), "Depleted", batches.Count(b => b.Quantity == 0));
+            else if (page == "Batch Recall")
+                SetMetrics("Recorded batches", batches.Count, "Not recalled", batches.Count(b => !b.IsRecalled), "Recalled with stock", batches.Count(b => b.IsRecalled && b.Quantity > 0), "Recalled total", batches.Count(b => b.IsRecalled));
             else if (page == "Expiry Management")
-                SetMetrics("Dated / tracked batches", batches.Count(b => b.Quantity > 0 && b.ExpiryStatus != "No expiry"), "In date", batches.Count(b => b.Quantity > 0 && b.ExpiryStatus == "In date"), "Next 30 days", batches.Count(b => b.Quantity > 0 && b.ExpiryStatus == "Expiring soon"), "Expired / due / missing", batches.Count(b => b.Quantity > 0 && b.IsRestricted));
+                SetMetrics("Dated / tracked batches", batches.Count(b => b.Quantity > 0 && b.ExpiryStatus != "No expiry"), "In date", batches.Count(b => b.Quantity > 0 && b.ExpiryStatus == "In date"), "Next 30 days", batches.Count(b => b.Quantity > 0 && b.ExpiryStatus == "Expiring soon"), "Expired / due / missing", batches.Count(b => b.Quantity > 0 && b.IsExpiryRestricted));
             else
                 SetMetrics("Total movements", movements.Count, "Receipts", movements.Count(m => m.MovementType == "Receipt"), "Other movements", movements.Count(m => m.MovementType != "Receipt"), "Distinct batches", movements.Select(m => m.BatchId).Distinct().Count());
         }
@@ -229,10 +246,17 @@ namespace SmartMart360.UI.Views.Business.Inventory
                 OverviewNote.Text = $"{numerator:N0} of {denominator:N0} batches retain warehouse stock  •  {restricted:N0} restricted batches";
                 OverviewBar.SetResourceReference(Control.ForegroundProperty, "PrimaryColor");
             }
+            else if (page == "Batch Recall")
+            {
+                denominator = snapshot.Batches.Count;
+                numerator = snapshot.Batches.Count(b => b.IsRecalled);
+                OverviewNote.Text = $"{numerator:N0} of {denominator:N0} batches recalled  •  recall preserves physical stock until disposal.";
+                OverviewBar.SetResourceReference(Control.ForegroundProperty, "DangerColor");
+            }
             else if (page == "Expiry Management")
             {
                 denominator = snapshot.Batches.Count(b => b.Quantity > 0 && b.ExpiryStatus != "No expiry");
-                numerator = snapshot.Batches.Count(b => b.Quantity > 0 && (b.IsRestricted || b.ExpiryStatus == "Expiring soon"));
+                numerator = snapshot.Batches.Count(b => b.Quantity > 0 && (b.IsExpiryRestricted || b.ExpiryStatus == "Expiring soon"));
                 int expired = snapshot.Batches.Count(b => b.Quantity > 0 && b.ExpiryStatus == "Expired");
                 int due = snapshot.Batches.Count(b => b.Quantity > 0 && b.ExpiryStatus == "Expires today");
                 int missing = snapshot.Batches.Count(b => b.Quantity > 0 && b.ExpiryStatus == "Missing expiry");
@@ -299,7 +323,7 @@ namespace SmartMart360.UI.Views.Business.Inventory
 
         private void ApplyFilters()
         {
-            if (!ready || loading || binding || snapshot == null) return;
+            if (!ready || loading || binding || saving || snapshot == null) return;
             string filter = FilterBox.SelectedItem as string ?? AllFilter;
             string search = SearchBox.Text.Trim();
             int count, total;
@@ -324,7 +348,8 @@ namespace SmartMart360.UI.Views.Business.Inventory
                     if (page == "Expiry Management") source = source.Where(b => b.Quantity > 0 && b.ExpiryStatus != "No expiry");
                     var all = source.ToList();
                     var rows = all.Where(b => Matches(search, b.ProductName, b.Barcode, b.BatchLabel, b.SupplierBatch, b.GrnNumber, b.Supplier) &&
-                        (filter == AllFilter || (filter == "Needs attention" ? b.IsRestricted || b.ExpiryStatus == "Expiring soon" : b.ExpiryStatus == filter || b.StockStatus == filter))).ToList();
+                        (filter == AllFilter || (filter == "Needs attention" ? b.IsExpiryRestricted || b.ExpiryStatus == "Expiring soon" : b.ExpiryStatus == filter || b.StockStatus == filter || b.RecallStatus == filter))).ToList();
+                    if (page == "Batch Recall") rows = rows.OrderByDescending(b => b.IsRecalled).ThenBy(b => b.ProductName).ThenBy(b => b.BatchId).ToList();
                     if (page == "Expiry Management") rows = rows.OrderBy(ExpiryPriority).ThenBy(b => b.ExpiryDate ?? DateTime.MaxValue).ThenBy(b => b.ProductName).ToList();
                     BatchesGrid.ItemsSource = rows; count = rows.Count; total = all.Count;
                 }
@@ -350,6 +375,7 @@ namespace SmartMart360.UI.Views.Business.Inventory
             var related = new List<KeyValuePair<string, string>>();
             void Add(string key, string value) => details.Add(new KeyValuePair<string, string>(key, value));
             RelatedPanel.Visibility = Visibility.Collapsed;
+            ControlPanel.Visibility = Visibility.Collapsed;
             SelectionTitle.SetResourceReference(TextBlock.ForegroundProperty, "TextColor");
             if (ProductsGrid.SelectedItem is WarehouseProduct p)
             {
@@ -359,10 +385,10 @@ namespace SmartMart360.UI.Views.Business.Inventory
                 else if (p.Status == "Low stock") SelectionTitle.SetResourceReference(TextBlock.ForegroundProperty, "WarningColor");
                 Add("Product ID / barcode", p.ProductId + " / " + p.Barcode);
                 Add("Physical warehouse quantity", QuantityText(p.Quantity, p.Unit));
-                Add("In-date quantity", QuantityText(p.InDateQuantity, p.Unit));
+                Add("Usable quantity", QuantityText(p.InDateQuantity, p.Unit));
                 Add("Restricted quantity", QuantityText(p.RestrictedQuantity, p.Unit));
                 Add("Minimum stock level", QuantityText(p.Minimum, p.Unit));
-                Add("Shortfall to minimum (in-date)", QuantityText(Math.Max(0m, p.Minimum - p.InDateQuantity), p.Unit));
+                Add("Shortfall to minimum (usable)", QuantityText(Math.Max(0m, p.Minimum - p.InDateQuantity), p.Unit));
                 Add("Batches holding stock", p.BatchCount.ToString("N0"));
                 var batches = snapshot?.Batches.Where(b => b.ProductId == p.ProductId && b.Quantity > 0)
                     .OrderBy(b => b.ExpiryDate ?? DateTime.MaxValue).ThenBy(b => b.BatchId).ToList() ?? new List<WarehouseBatch>();
@@ -375,18 +401,26 @@ namespace SmartMart360.UI.Views.Business.Inventory
             else if (BatchesGrid.SelectedItem is WarehouseBatch b)
             {
                 SelectionTitle.Text = b.ProductName;
-                SelectionDetails.Text = b.BatchLabel + "  •  " + b.ExpiryStatus;
+                SelectionDetails.Text = b.BatchLabel + "  •  " + b.RecallStatus + "  •  " + b.ExpiryStatus;
                 if (b.IsRestricted) SelectionTitle.SetResourceReference(TextBlock.ForegroundProperty, "DangerColor");
                 else if (b.ExpiryStatus == "Expiring soon") SelectionTitle.SetResourceReference(TextBlock.ForegroundProperty, "WarningColor");
                 if (page == "Expiry Management")
                 {
                     Add("Expiry date", b.ExpiryDisplay);
                     Add("Days until expiry", b.DaysDisplay);
-                    Add("Expiry restriction", b.IsRestricted ? "Restricted by expiry rule" : "Not restricted by expiry rule");
+                    Add("Expiry restriction", b.IsExpiryRestricted ? "Restricted by expiry rule" : "Not restricted by expiry rule");
                 }
                 Add("Warehouse balance", QuantityText(b.Quantity, b.Unit));
                 Add("Original accepted quantity", QuantityText(b.InitialQuantity, b.Unit));
                 Add("Stock status", b.StockStatus);
+                Add("Recall status", b.RecallStatus);
+                var events = snapshot?.ControlEvents.Where(ev => ev.BatchId == b.BatchId).ToList() ?? new List<StockControlEvent>();
+                foreach (var ev in events)
+                    related.Add(new KeyValuePair<string, string>($"{ev.Action} • {ev.CreatedAt:dd/MM/yyyy HH:mm}", $"{ev.Before:0.###} → {ev.After:0.###} {b.Unit} | {ev.RecordedBy} | {ev.Reason}"));
+                RelatedHeading.Text = "Stock control audit history";
+                RelatedNote.Text = events.Count == 0 ? "No control actions recorded." : $"{events.Count} recorded action(s).";
+                RelatedPanel.Visibility = Visibility.Visible;
+                if (!loading && !saving && StockControlRules.CanWrite(currentUser.Role)) ConfigureControl(b);
                 Add("Supplier", b.Supplier);
                 Add("Supplier batch number", b.SupplierBatch);
                 Add("Goods received note", b.GrnNumber);
@@ -422,11 +456,87 @@ namespace SmartMart360.UI.Views.Business.Inventory
             else
             {
                 SelectionTitle.Text = "No row selected";
-                SelectionDetails.Text = "Select a record to inspect its details. This view does not modify stock.";
+                SelectionDetails.Text = "Select a record to inspect its details. Managers can apply controlled actions from batch views.";
             }
             DetailRows.ItemsSource = details;
             RelatedRows.ItemsSource = related;
             InspectorScroll.ScrollToTop();
+        }
+        private void ConfigureControl(WarehouseBatch batch)
+        {
+            ControlPanel.Visibility = Visibility.Visible;
+            var actions = new List<string> { batch.IsRecalled ? "Release recall" : "Recall" };
+            if (batch.Quantity > 0)
+            {
+                actions.Add("Damaged disposal");
+                actions.Add("Count decrease");
+                if (batch.IsExpiryRestricted) actions.Add("Expired disposal");
+                if (batch.IsRecalled) actions.Add("Recall disposal");
+            }
+            if (!batch.IsRestricted && batch.IsActive) actions.Add("Count increase");
+            ControlAction.ItemsSource = actions;
+            ControlAction.SelectedIndex = 0;
+            ControlQuantityLabel.Text = "Quantity (" + batch.Unit + ")";
+            ControlQuantity.Clear();
+            ControlReason.Clear();
+            ApplyControlButton.IsEnabled = true;
+            UpdateControlHint();
+        }
+
+        private void ControlAction_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (ready) UpdateControlHint();
+        }
+
+        private void UpdateControlHint()
+        {
+            string action = ControlAction.SelectedItem as string ?? "";
+            bool recall = StockControlRules.IsRecallAction(action);
+            ControlQuantityPanel.Visibility = recall ? Visibility.Collapsed : Visibility.Visible;
+            ControlHint.Text = action == "Recall" ? "Restricts the entire batch without changing physical stock."
+                : action == "Release recall" ? "Only release after clearance. Expiry restrictions remain in force."
+                : action == "Count increase" ? "Only correct a prior count decrease; new receipts must use GRN."
+                : action == "Expired disposal" ? "Only dispose of expiry-restricted goods that have actually been removed."
+                : "Records a permanent warehouse quantity decrease. Verify physical stock first.";
+        }
+
+        private async void ApplyControl_Click(object sender, RoutedEventArgs e)
+        {
+            if (saving || loading || BatchesGrid.SelectedItem is not WarehouseBatch batch || !StockControlRules.CanWrite(currentUser.Role)) return;
+            string action = ControlAction.SelectedItem as string ?? "";
+            string reason = ControlReason.Text.Trim();
+            decimal amount = 0;
+            if (reason.Length == 0) { MessageBox.Show("Enter a reason.", "Stock control", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+            if (!StockControlRules.IsRecallAction(action) && (!decimal.TryParse(ControlQuantity.Text.Trim(), NumberStyles.Number, CultureInfo.CurrentCulture, out amount) || amount <= 0))
+            { MessageBox.Show("Enter a valid positive quantity.", "Stock control", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+            string description = $"{action}\n{batch.ProductName} • {batch.BatchLabel}\nCurrent warehouse balance: {batch.Quantity:0.###} {batch.Unit}\n";
+            if (!StockControlRules.IsRecallAction(action)) description += $"Quantity: {amount:0.###} {batch.Unit}\n";
+            description += $"Reason: {reason}\n\nApply this recorded action?";
+            if (MessageBox.Show(description, "Confirm stock action", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            saving = true;
+            ApplyControlButton.IsEnabled = false;
+            RefreshButton.IsEnabled = false;
+            BatchesGrid.IsEnabled = false;
+            ControlPanel.IsEnabled = false;
+            try
+            {
+                await Task.Run(() => stockControl.Apply(currentUser, batch.BatchId, batch.LastControlEventId, batch.Quantity, action, amount, reason));
+                if (IsLoaded) MessageBox.Show("Stock action recorded successfully.", "Stock control", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+                if (IsLoaded) MessageBox.Show(ex is InvalidOperationException ? ex.Message : "Stock action could not be confirmed. Refresh the audit history before retrying.", "Stock control", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            finally
+            {
+                saving = false;
+                ControlPanel.IsEnabled = true;
+                BatchesGrid.IsEnabled = true;
+                ApplyControlButton.IsEnabled = true;
+                RefreshButton.IsEnabled = true;
+            }
+            if (IsLoaded) await ReloadAsync();
         }
     }
 }

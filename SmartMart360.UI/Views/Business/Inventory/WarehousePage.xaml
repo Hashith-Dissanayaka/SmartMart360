@@ -159,6 +159,9 @@
         <Style x:Key="WhBatchStatus" TargetType="TextBlock" BasedOn="{StaticResource WhTextCell}">
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Style.Triggers>
+                <DataTrigger Binding="{Binding StockStatus}" Value="Recalled">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerColor}"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding StockStatus}" Value="Depleted">
                     <Setter Property="Foreground" Value="{DynamicResource SecondaryTextColor}"/>
                 </DataTrigger>
@@ -349,7 +352,7 @@
                                 <DataGridTextColumn Header="Product" Binding="{Binding ProductName}" Width="190" MinWidth="150" ElementStyle="{StaticResource WhTextCell}"/>
                                 <DataGridTextColumn Header="Stock status" Binding="{Binding Status}" Width="130" ElementStyle="{StaticResource WhProductStatus}"/>
                                 <DataGridTextColumn Header="Physical qty" Binding="{Binding Quantity, StringFormat={}{0:0.###}}" Width="120" ElementStyle="{StaticResource WhMoneyCell}"/>
-                                <DataGridTextColumn Header="In-date qty" Binding="{Binding InDateQuantity, StringFormat={}{0:0.###}}" Width="115" ElementStyle="{StaticResource WhMoneyCell}"/>
+                                <DataGridTextColumn Header="Usable qty" Binding="{Binding InDateQuantity, StringFormat={}{0:0.###}}" Width="115" ElementStyle="{StaticResource WhMoneyCell}"/>
                                 <DataGridTextColumn Header="Restricted qty" Binding="{Binding RestrictedQuantity, StringFormat={}{0:0.###}}" Width="125" ElementStyle="{StaticResource WhMoneyCell}"/>
                                 <DataGridTextColumn Header="Base unit" Binding="{Binding Unit}" Width="80" ElementStyle="{StaticResource WhTextCell}"/>
                                 <DataGridTextColumn Header="Minimum" Binding="{Binding Minimum, StringFormat={}{0:0.###}}" Width="100" ElementStyle="{StaticResource WhMoneyCell}"/>
@@ -410,6 +413,21 @@
                                     <TextBlock x:Name="SelectionDetails" Style="{StaticResource WhCaption}" Margin="0,5,0,0" Text="Select a row to inspect its details."/>
                                 </StackPanel>
                             </Border>
+                            <Border x:Name="ControlPanel" Visibility="Collapsed" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="Manager stock actions" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                    <TextBlock Text="Action" Style="{StaticResource WhCaption}"/>
+                                    <ComboBox x:Name="ControlAction" MinHeight="34" Margin="0,4,0,8" SelectionChanged="ControlAction_Changed"/>
+                                    <StackPanel x:Name="ControlQuantityPanel">
+                                        <TextBlock x:Name="ControlQuantityLabel" Text="Quantity (base unit)" Style="{StaticResource WhCaption}"/>
+                                        <TextBox x:Name="ControlQuantity" Style="{StaticResource WhField}" Margin="0,4,0,8" MaxLength="24"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Reason (required)" Style="{StaticResource WhCaption}"/>
+                                    <TextBox x:Name="ControlReason" Style="{StaticResource WhField}" Margin="0,4,0,8" MaxLength="500" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="64" VerticalScrollBarVisibility="Auto"/>
+                                    <TextBlock x:Name="ControlHint" Style="{StaticResource WhCaption}" Margin="0,0,0,8"/>
+                                    <Button x:Name="ApplyControlButton" Content="Review and apply" Style="{StaticResource SecondaryButtonStyle}" Click="ApplyControl_Click" HorizontalAlignment="Stretch"/>
+                                </StackPanel>
+                            </Border>
                             <ItemsControl x:Name="DetailRows">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -443,6 +461,6 @@
                 </Grid>
             </Border>
         </Grid>
-        <TextBlock x:Name="FooterText" Grid.Row="3" Style="{StaticResource WhCaption}" Margin="0,8,0,0" Text="Read-only inventory view. Refresh after receiving stock."/>
+        <TextBlock x:Name="FooterText" Grid.Row="3" Style="{StaticResource WhCaption}" Margin="0,8,0,0" Text="Warehouse stock control. Refresh after receipts or transfers."/>
     </Grid>
 </UserControl>

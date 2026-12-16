@@ -709,6 +709,12 @@ namespace SmartMart360.UI
                 return;
             }
 
+            if (pageTitle == "Units")
+            {
+                MainContent.Content = new UnitPage(currentUser);
+                return;
+            }
+
             if (pageTitle == "Suppliers")
             {
                 MainContent.Content = new SupplierManagementPage(currentUser);
@@ -739,7 +745,8 @@ namespace SmartMart360.UI
             if (pageTitle == "Warehouse" ||
                 pageTitle == "Stock Batches" ||
                 pageTitle == "Stock Movements" ||
-                pageTitle == "Expiry Management")
+                pageTitle == "Expiry Management" ||
+                pageTitle == "Batch Recall")
             {
                 MainContent.Content =
                     new WarehousePage(currentUser, pageTitle);
