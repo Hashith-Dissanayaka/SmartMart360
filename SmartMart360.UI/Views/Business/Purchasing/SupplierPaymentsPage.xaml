@@ -1,0 +1,464 @@
+﻿<UserControl x:Class="SmartMart360.UI.Views.Business.Purchasing.SupplierPaymentsPage"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Foreground="{DynamicResource TextColor}" FontFamily="Segoe UI" Loaded="Page_Loaded">
+    <UserControl.Resources>
+        <!-- Page-local styles. No changes to application themes. -->
+        <Style x:Key="PayCaption" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextColor}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="PayLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,5"/>
+        </Style>
+        <Style x:Key="PayField" TargetType="TextBox">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Padding" Value="9,5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Background" Value="{DynamicResource InputColor}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextColor}"/>
+        </Style>
+        <Style x:Key="PayHeader" TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource CardColor}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridColumnHeader">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,0,0,1" Padding="{TemplateBinding Padding}">
+                            <DockPanel LastChildFill="True">
+                                <TextBlock x:Name="SortMark" DockPanel.Dock="Right" Margin="4,0,0,0" FontSize="10" Foreground="{DynamicResource SecondaryTextColor}"/>
+                                <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" TextElement.Foreground="{TemplateBinding Foreground}" RecognizesAccessKey="True"/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="SortDirection" Value="Ascending">
+                                <Setter TargetName="SortMark" Property="Text" Value="▲"/>
+                            </Trigger>
+                            <Trigger Property="SortDirection" Value="Descending">
+                                <Setter TargetName="SortMark" Property="Text" Value="▼"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource SelectedColor}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PayRow" TargetType="DataGridRow">
+            <Setter Property="Background" Value="{DynamicResource CardColor}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource BackgroundColor}"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SelectedColor}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PayCell" TargetType="DataGridCell">
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border x:Name="CellBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="CellBorder" Property="BorderBrush" Value="{DynamicResource PrimaryColor}"/>
+                                <Setter TargetName="CellBorder" Property="BorderThickness" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource SelectedColor}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PayTextCell" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Setter Property="Margin" Value="10,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+        <Style x:Key="PayMoneyCell" TargetType="TextBlock" BasedOn="{StaticResource PayTextCell}">
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="PayGrid" TargetType="DataGrid">
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="IsReadOnly" Value="True"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="CanUserDeleteRows" Value="False"/>
+            <Setter Property="CanUserResizeColumns" Value="False"/>
+            <Setter Property="CanUserReorderColumns" Value="False"/>
+            <Setter Property="CanUserResizeRows" Value="False"/>
+            <Setter Property="SelectionUnit" Value="FullRow"/>
+            <Setter Property="MinRowHeight" Value="35"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource BorderColor}"/>
+            <Setter Property="Background" Value="{DynamicResource CardColor}"/>
+            <Setter Property="RowBackground" Value="{DynamicResource CardColor}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+            <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
+            <Setter Property="EnableRowVirtualization" Value="True"/>
+            <Setter Property="ColumnHeaderStyle" Value="{StaticResource PayHeader}"/>
+            <Setter Property="RowStyle" Value="{StaticResource PayRow}"/>
+            <Setter Property="CellStyle" Value="{StaticResource PayCell}"/>
+        </Style>
+        <Style x:Key="PaySection" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardColor}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="14"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+        <Style x:Key="PayStep" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource SelectedColor}"/>
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+        </Style>
+        <Style x:Key="PayInner" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource BackgroundColor}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="10"/>
+        </Style>
+        <Style x:Key="PayStatus" TargetType="TextBlock" BasedOn="{StaticResource PayTextCell}">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status}" Value="Paid">
+                    <Setter Property="Foreground" Value="{DynamicResource SuccessColor}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="Partially paid">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningColor}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status}" Value="Unpaid">
+                    <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PayDue" TargetType="TextBlock" BasedOn="{StaticResource PayTextCell}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOverdue}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource DangerColor}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,12">
+            <Button DockPanel.Dock="Right" Content="Refresh" Click="Refresh_Click" Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Center"/>
+            <StackPanel>
+                <TextBlock Text="Supplier Payments" FontSize="25" FontWeight="SemiBold"/>
+                <TextBlock Text="Verify GRN invoices and record full or partial payments" Style="{StaticResource PayCaption}"/>
+            </StackPanel>
+        </DockPanel>
+        <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,12">
+            <Border Style="{StaticResource PaySection}" Margin="0,0,8,0" Padding="0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="4"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{DynamicResource PrimaryColor}" CornerRadius="10,0,0,10"/>
+                    <StackPanel Grid.Column="1" Margin="12,9">
+                        <TextBlock Text="Registered invoices" Style="{StaticResource PayCaption}"/>
+                        <TextBlock x:Name="InvoiceTotalText" Text="—" FontSize="23" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Total verified invoice value · LKR" Style="{StaticResource PayCaption}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource PaySection}" Margin="0,0,8,0" Padding="0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="4"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{DynamicResource SuccessColor}" CornerRadius="10,0,0,10"/>
+                    <StackPanel Grid.Column="1" Margin="12,9">
+                        <TextBlock Text="Total paid" Style="{StaticResource PayCaption}"/>
+                        <TextBlock x:Name="PaidText" Text="—" FontSize="23" FontWeight="SemiBold" Foreground="{DynamicResource SuccessColor}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Recorded payments · LKR" Style="{StaticResource PayCaption}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource PaySection}" Margin="0,0,8,0" Padding="0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="4"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{DynamicResource WarningColor}" CornerRadius="10,0,0,10"/>
+                    <StackPanel Grid.Column="1" Margin="12,9">
+                        <TextBlock Text="Outstanding balance" Style="{StaticResource PayCaption}"/>
+                        <TextBlock x:Name="BalanceText" Text="—" FontSize="23" FontWeight="SemiBold" Foreground="{DynamicResource WarningColor}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Remaining supplier debt · LKR" Style="{StaticResource PayCaption}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource PaySection}" Margin="0" Padding="0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="4"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Background="{DynamicResource DangerColor}" CornerRadius="10,0,0,10"/>
+                    <StackPanel Grid.Column="1" Margin="12,9">
+                        <TextBlock Text="Overdue balance" Style="{StaticResource PayCaption}"/>
+                        <TextBlock x:Name="OverdueText" Text="—" FontSize="23" FontWeight="SemiBold" Foreground="{DynamicResource DangerColor}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Past due date · LKR" Style="{StaticResource PayCaption}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </UniformGrid>
+        <ScrollViewer x:Name="PageScrollViewer" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" PanningMode="VerticalOnly">
+            <StackPanel x:Name="EditorRoot" Margin="0,0,3,0">
+                <Border Style="{StaticResource PaySection}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Style="{StaticResource PayStep}">
+                                <TextBlock Text="01" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource PrimaryColor}"/>
+                            </Border>
+                            <StackPanel>
+                                <TextBlock Text="Pending invoice verification" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock Text="Completed GRNs appear automatically. Verify the original invoice before recording payments." Style="{StaticResource PayCaption}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2.15*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*" MinWidth="280"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock x:Name="ReceiptCountText" DockPanel.Dock="Right" Style="{StaticResource PayCaption}"/>
+                                    <TextBlock Text="Receipts awaiting verification" FontWeight="SemiBold"/>
+                                </DockPanel>
+                                <Grid Height="174">
+                                    <DataGrid x:Name="ReceiptGrid" PreviewMouseWheel="Table_PreviewMouseWheel" Style="{StaticResource PayGrid}" SelectionMode="Extended" SelectionChanged="Receipt_Changed">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="GRN" Binding="{Binding GrnNumber}" Width="180" ElementStyle="{StaticResource PayTextCell}" />
+                                            <DataGridTextColumn Header="PO" Binding="{Binding PoNumber}" Width="175" ElementStyle="{StaticResource PayTextCell}" />
+                                            <DataGridTextColumn Header="Supplier" Binding="{Binding SupplierName}" Width="*" ElementStyle="{StaticResource PayTextCell}" MinWidth="105"/>
+                                            <DataGridTextColumn Header="Invoice ref." Binding="{Binding InvoiceReference}" Width="95" ElementStyle="{StaticResource PayTextCell}" />
+                                            <DataGridTextColumn Header="Days" Binding="{Binding CreditDays}" Width="54" ElementStyle="{StaticResource PayTextCell}" />
+                                            <DataGridTextColumn Header="Accepted (Rs.)" Binding="{Binding AcceptedTotal,StringFormat={}{0:N2}}" Width="112" ElementStyle="{StaticResource PayMoneyCell}" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                    <TextBlock x:Name="ReceiptEmptyText" Text="No unbilled completed receipts." Style="{StaticResource PayCaption}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
+                                </Grid>
+                                <TextBlock Text="Select a receipt to fill its invoice details. Matching invoice GRNs are selected together. Ctrl + click for receipts without a reference. Wheel scrolls the table; Shift + wheel scrolls the page." Style="{StaticResource PayCaption}" Margin="0,6,0,3"/>
+                                <TextBlock x:Name="ReceiptHint" Text="Select a completed GRN." TextWrapping="Wrap" FontWeight="SemiBold"/>
+                            </StackPanel>
+                            <Border Grid.Column="2" Style="{StaticResource PayInner}">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,6">
+                                        <TextBlock x:Name="ExpectedAmountText" DockPanel.Dock="Right" Text="—" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}"/>
+                                        <TextBlock Text="Expected total (Rs.)" Style="{StaticResource PayCaption}" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <TextBlock Text="Supplier invoice number *" Style="{StaticResource PayLabel}"/>
+                                    <TextBox x:Name="InvoiceReferenceBox" Style="{StaticResource PayField}" MaxLength="100" ToolTip="Taken from the GRN. Enter manually only if the reference is missing." TextChanged="InvoiceInput_Changed" Margin="0,0,0,6"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Invoice date *" Style="{StaticResource PayLabel}"/>
+                                            <DatePicker x:Name="InvoiceDatePicker" SelectedDateFormat="Short" MinHeight="32" ToolTip="Defaults to the earliest selected GRN received date. Edit to match the original supplier invoice." SelectedDateChanged="InvoiceInput_Changed"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="Invoice amount (Rs.) *" Style="{StaticResource PayLabel}"/>
+                                            <TextBox x:Name="InvoiceAmountBox" Style="{StaticResource PayField}" MaxLength="25" ToolTip="Prefilled from accepted goods. Compare against the original invoice; discrepancies cannot be verified." TextChanged="InvoiceInput_Changed"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock x:Name="InvoiceValidationText" Style="{StaticResource PayCaption}" Margin="0,6,0,6" MinHeight="16"/>
+                                    <Button x:Name="RegisterButton" Content="Verify invoice" Style="{StaticResource PrimaryButtonStyle}" Click="Register_Click" IsEnabled="False" HorizontalAlignment="Stretch"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource PaySection}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Style="{StaticResource PayStep}">
+                                <TextBlock Text="02" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource PrimaryColor}"/>
+                            </Border>
+                            <StackPanel>
+                                <TextBlock Text="Verified invoices &amp; outstanding balances" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock Text="Choose an invoice to view its details and record payments." Style="{StaticResource PayCaption}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Grid Margin="0,0,0,7">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="155"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Search" VerticalAlignment="Center" Margin="0,0,8,0" Style="{StaticResource PayCaption}"/>
+                            <TextBox x:Name="SearchBox" Grid.Column="1" Style="{StaticResource PayField}" ToolTip="Search invoice number, supplier or GRN" TextChanged="Filter_Changed" Margin="0,0,8,0"/>
+                            <ComboBox x:Name="StatusFilter" Grid.Column="2" MinHeight="32" SelectionChanged="Filter_Changed"/>
+                            <TextBlock x:Name="InvoiceCountText" Grid.Column="3" VerticalAlignment="Center" Margin="10,0,0,0" Style="{StaticResource PayCaption}"/>
+                        </Grid>
+                        <Grid Height="166">
+                            <DataGrid x:Name="InvoiceGrid" PreviewMouseWheel="Table_PreviewMouseWheel" Style="{StaticResource PayGrid}" SelectionMode="Single" SelectionChanged="Invoice_Changed">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Invoice" Binding="{Binding InvoiceNumber}" Width="125" ElementStyle="{StaticResource PayTextCell}" />
+                                    <DataGridTextColumn Header="Supplier" Binding="{Binding SupplierName}" Width="*" ElementStyle="{StaticResource PayTextCell}" MinWidth="130"/>
+                                    <DataGridTextColumn Header="Due date" Binding="{Binding DueDate,StringFormat={}{0:yyyy-MM-dd}}" Width="108" ElementStyle="{StaticResource PayTextCell}" />
+                                    <DataGridTextColumn Header="Total (Rs.)" Binding="{Binding InvoiceTotal,StringFormat={}{0:N2}}" Width="118" ElementStyle="{StaticResource PayMoneyCell}" />
+                                    <DataGridTextColumn Header="Paid (Rs.)" Binding="{Binding PaidTotal,StringFormat={}{0:N2}}" Width="118" ElementStyle="{StaticResource PayMoneyCell}" />
+                                    <DataGridTextColumn Header="Balance (Rs.)" Binding="{Binding Outstanding,StringFormat={}{0:N2}}" Width="118" ElementStyle="{StaticResource PayMoneyCell}" />
+                                    <DataGridTextColumn Header="Payment status" Binding="{Binding Status}" Width="128" ElementStyle="{StaticResource PayStatus}" />
+                                    <DataGridTextColumn Header="Due status" Binding="{Binding DueStatus}" Width="105" ElementStyle="{StaticResource PayDue}" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock x:Name="InvoiceEmptyText" Style="{StaticResource PayCaption}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
+                        </Grid>
+                        <DockPanel Margin="0,8,0,0">
+                            <Button x:Name="OpenPaymentButton" DockPanel.Dock="Right" Content="Payment details ↓" Style="{StaticResource SecondaryButtonStyle}" Click="OpenPayment_Click" IsEnabled="False" Margin="8,0,0,0"/>
+                            <StackPanel>
+                                <TextBlock x:Name="InvoiceSelectionText" Text="No invoice selected" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="InvoiceHint" Style="{StaticResource PayCaption}"/>
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="PaymentSection" Style="{StaticResource PaySection}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Style="{StaticResource PayStep}">
+                                <TextBlock Text="03" FontSize="13" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource PrimaryColor}"/>
+                            </Border>
+                            <StackPanel>
+                                <TextBlock Text="Record payment &amp; history" FontSize="16" FontWeight="SemiBold"/>
+                                <TextBlock Text="Record payments already made; this page does not transfer money." Style="{StaticResource PayCaption}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Border Style="{StaticResource PayInner}" Margin="0,0,0,10">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Margin="14,0,0,0">
+                                    <TextBlock Text="Outstanding (Rs.)" Style="{StaticResource PayCaption}"/>
+                                    <TextBlock x:Name="PaymentBalanceText" Text="—" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource WarningColor}"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock x:Name="PaymentTitleText" Text="No invoice selected" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="PaymentHint" Style="{StaticResource PayCaption}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MinWidth="310"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="1.5*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Payment details" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <Grid x:Name="PaymentFields" IsEnabled="False">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel Margin="0,0,0,8">
+                                        <TextBlock Text="Amount (Rs.) *" Style="{StaticResource PayLabel}"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox x:Name="PaymentAmountBox" Style="{StaticResource PayField}" MaxLength="25" TextChanged="PaymentInput_Changed"/>
+                                            <Button x:Name="FullButton" Grid.Column="1" Content="Full" Style="{StaticResource SecondaryButtonStyle}" Click="Full_Click" IsEnabled="False" Margin="6,0,0,0" Height="32" MinWidth="64" Padding="8,0" ToolTip="Fill the current outstanding balance. You can edit the amount afterward." AutomationProperties.Name="Use full outstanding balance"/>
+                                        </Grid>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Margin="0,0,0,8">
+                                        <TextBlock Text="Payment reference *" Style="{StaticResource PayLabel}"/>
+                                        <TextBox x:Name="PaymentReferenceBox" Style="{StaticResource PayField}" MaxLength="100" TextChanged="PaymentInput_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1">
+                                        <TextBlock Text="Payment method *" Style="{StaticResource PayLabel}"/>
+                                        <ComboBox x:Name="MethodPicker" MinHeight="32" SelectionChanged="PaymentInput_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="2">
+                                        <TextBlock Text="Payment date *" Style="{StaticResource PayLabel}"/>
+                                        <DatePicker x:Name="PaymentDatePicker" SelectedDateFormat="Short" MinHeight="32" SelectedDateChanged="PaymentInput_Changed"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock x:Name="PaymentValidationText" Style="{StaticResource PayCaption}" Margin="0,8,0,6"/>
+                                <Button x:Name="PayButton" Content="Record payment" Style="{StaticResource PrimaryButtonStyle}" Click="Pay_Click" IsEnabled="False" HorizontalAlignment="Stretch"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock x:Name="PaymentCountText" DockPanel.Dock="Right" Style="{StaticResource PayCaption}"/>
+                                    <TextBlock Text="Payment history" FontWeight="SemiBold"/>
+                                </DockPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <ComboBox x:Name="HistoryFilter" DockPanel.Dock="Right" Width="166" MinHeight="30" Margin="8,0,0,0" SelectionChanged="HistoryFilter_Changed" AutomationProperties.Name="Payment history scope" ToolTip="Choose the selected invoice or all recorded supplier payments."/>
+                                    <TextBlock x:Name="HistoryTotalText" Text="Total: Rs. 0.00" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource SuccessColor}"/>
+                                </DockPanel>
+                                <Grid Height="176">
+                                    <DataGrid x:Name="PaymentGrid" PreviewMouseWheel="Table_PreviewMouseWheel" Style="{StaticResource PayGrid}" SelectionMode="Single">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn x:Name="HistoryInvoiceColumn" Header="Invoice / Supplier" Binding="{Binding InvoiceLabel}" Visibility="Collapsed" Width="200" ElementStyle="{StaticResource PayTextCell}"/>
+                                            <DataGridTextColumn Header="Reference" Binding="{Binding Reference}" Width="*" ElementStyle="{StaticResource PayTextCell}" MinWidth="90"/>
+                                            <DataGridTextColumn Header="Date" Binding="{Binding PaymentDate,StringFormat={}{0:yyyy-MM-dd}}" Width="105" ElementStyle="{StaticResource PayTextCell}" />
+                                            <DataGridTextColumn Header="Method" Binding="{Binding Method}" Width="112" ElementStyle="{StaticResource PayTextCell}" />
+                                            <DataGridTextColumn Header="Amount (Rs.)" Binding="{Binding Amount,StringFormat={}{0:N2}}" Width="115" ElementStyle="{StaticResource PayMoneyCell}" />
+                                            <DataGridTextColumn Header="Recorded by" Binding="{Binding RecordedBy}" Width="*" ElementStyle="{StaticResource PayTextCell}" MinWidth="90"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                    <TextBlock x:Name="PaymentEmptyText" Style="{StaticResource PayCaption}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <TextBlock x:Name="ResultText" Grid.Row="3" Margin="0,6,0,0" Style="{StaticResource PayCaption}"/>
+    </Grid>
+</UserControl>

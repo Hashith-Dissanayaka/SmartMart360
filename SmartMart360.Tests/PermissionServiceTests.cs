@@ -56,6 +56,7 @@ namespace SmartMart360.Tests
         [InlineData("Suppliers", false, true, false, true)]
         [InlineData("Purchase Orders", false, true, false, true)]
         [InlineData("Goods Received Notes", false, true, false, true)]
+        [InlineData("Supplier Payments", false, true, false, false)]
 
 
         // Finance and insights

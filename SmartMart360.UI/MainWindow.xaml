@@ -545,6 +545,12 @@
                                             Click="PageNavigation_Click">
                                         <TextBlock Text="Goods Received Notes" TextWrapping="Wrap"/>
                                     </Button>
+                                    <Button x:Name="btnSupplierPayments"
+                                            Style="{StaticResource SubmenuButtonStyle}"
+                                            Tag="Supplier Payments" ToolTip="Supplier Payments"
+                                            Click="PageNavigation_Click">
+                                        <TextBlock Text="Supplier Payments" TextWrapping="Wrap"/>
+                                    </Button>
                                 </StackPanel>
                             </Border>
 

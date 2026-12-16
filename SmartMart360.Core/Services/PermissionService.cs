@@ -54,6 +54,7 @@
                             "Suppliers" or
                             "Purchase Orders" or
                             "Goods Received Notes" or
+                            "Supplier Payments" or
                             "Expenses" or
                             "Cashier Monitoring" or
                             "Reports");

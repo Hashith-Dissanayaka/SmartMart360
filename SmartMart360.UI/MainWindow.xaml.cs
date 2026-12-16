@@ -714,6 +714,14 @@ namespace SmartMart360.UI
                 return;
             }
 
+            if (pageTitle == "Supplier Payments")
+            {
+                MainContent.Content =
+                    new SupplierPaymentsPage(currentUser);
+
+                return;
+            }
+
             // Load the real user management interface after navigation authorization.
             if (pageTitle == "User Management")
             {
