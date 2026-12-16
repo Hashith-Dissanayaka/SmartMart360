@@ -54,7 +54,7 @@ namespace SmartMart360.Data.Services.Business.Inventory
                 }
             }
             using (var command = new MySqlCommand(@"SELECT b.batch_id,b.product_id,b.supplier_batch_number,b.expiry_date,b.received_date,b.initial_quantity,
-                w.quantity,p.product_name,p.barcode,p.tracks_expiry,p.is_active,u.unit_symbol,g.grn_number,po.supplier_name_snapshot
+                w.quantity, COALESCE((SELECT e.action_type='Recall' FROM stock_control_events e WHERE e.batch_id=b.batch_id AND e.action_type IN ('Recall','Release recall') ORDER BY e.event_id DESC LIMIT 1),0) AS is_recalled, COALESCE((SELECT MAX(e.event_id) FROM stock_control_events e WHERE e.batch_id=b.batch_id),0) AS last_event_id,p.product_name,p.barcode,p.tracks_expiry,p.is_active,u.unit_symbol,g.grn_number,po.supplier_name_snapshot
                 FROM stock_batches b JOIN warehouse_stock w ON w.batch_id=b.batch_id
                 JOIN products p ON p.product_id=b.product_id JOIN units u ON u.unit_id=p.base_unit_id
                 JOIN grn_items i ON i.grn_item_id=b.grn_item_id JOIN goods_received_notes g ON g.grn_id=i.grn_id
@@ -77,6 +77,8 @@ namespace SmartMart360.Data.Services.Business.Inventory
                         ReceivedDate = reader.GetDateTime("received_date"),
                         InitialQuantity = reader.GetDecimal("initial_quantity"),
                         Quantity = reader.GetDecimal("quantity"),
+                        IsRecalled = reader.GetBoolean("is_recalled"),
+                        LastControlEventId = reader.GetInt32("last_event_id"),
                         TracksExpiry = reader.GetBoolean("tracks_expiry"),
                         IsActive = reader.GetBoolean("is_active"),
                         ExpiryDate = reader.IsDBNull(reader.GetOrdinal("expiry_date")) ? null : reader.GetDateTime("expiry_date")
@@ -86,12 +88,29 @@ namespace SmartMart360.Data.Services.Business.Inventory
                     snapshot.Batches.Add(batch);
                     var product = products[batch.ProductId];
                     product.Quantity += batch.Quantity;
-                    if (!batch.IsRestricted) product.InDateQuantity += batch.Quantity;
+                    if (!batch.IsRestricted && batch.IsActive) product.InDateQuantity += batch.Quantity;
                     if (batch.Quantity > 0) product.BatchCount++;
                 }
             }
             foreach (var product in snapshot.Products)
                 product.Status = WarehouseRules.StockStatus(product.IsActive, product.Quantity, product.InDateQuantity, product.Minimum);
+
+            using (var command = new MySqlCommand(@"SELECT e.event_id,e.batch_id,e.action_type,e.quantity_before,e.quantity_after,e.reason,e.created_at,u.full_name
+                FROM stock_control_events e JOIN users u ON u.user_id=e.created_by ORDER BY e.event_id DESC", connection, transaction))
+            using (var reader = command.ExecuteReader())
+            {
+                while (reader.Read()) snapshot.ControlEvents.Add(new StockControlEvent
+                {
+                    EventId = reader.GetInt32("event_id"),
+                    BatchId = reader.GetInt32("batch_id"),
+                    Action = reader.GetString("action_type"),
+                    Before = reader.GetDecimal("quantity_before"),
+                    After = reader.GetDecimal("quantity_after"),
+                    Reason = reader.GetString("reason"),
+                    RecordedBy = reader.GetString("full_name"),
+                    CreatedAt = reader.GetDateTime("created_at")
+                });
+            }
 
             if (includeMovements)
             {

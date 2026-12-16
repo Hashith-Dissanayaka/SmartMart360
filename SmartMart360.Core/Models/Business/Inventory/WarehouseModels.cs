@@ -37,11 +37,15 @@ namespace SmartMart360.Core.Models.Business.Inventory
         public decimal Quantity { get; set; }
         public int? DaysRemaining { get; set; }
         public string ExpiryStatus { get; set; } = "";
-        public string StockStatus => Quantity > 0 ? "In stock" : "Depleted";
+        public bool IsRecalled { get; set; }
+        public int LastControlEventId { get; set; }
+        public bool IsExpiryRestricted => ExpiryStatus == "Expired" || ExpiryStatus == "Expires today" || ExpiryStatus == "Missing expiry";
+        public string StockStatus => IsRecalled ? "Recalled" : Quantity > 0 ? "In stock" : "Depleted";
+        public string RecallStatus => IsRecalled ? "Recalled" : "Not recalled";
         public string BatchLabel => "B-" + BatchId.ToString("D6");
         public string ExpiryDisplay => ExpiryDate?.ToString("dd/MM/yyyy") ?? "—";
         public string DaysDisplay => DaysRemaining?.ToString() ?? "—";
-        public bool IsRestricted => ExpiryStatus == "Expired" || ExpiryStatus == "Expires today" || ExpiryStatus == "Missing expiry";
+        public bool IsRestricted => IsRecalled || IsExpiryRestricted;
     }
 
     public class WarehouseMovement
@@ -59,11 +63,24 @@ namespace SmartMart360.Core.Models.Business.Inventory
         public DateTime CreatedAt { get; set; }
     }
 
+    public class StockControlEvent
+    {
+        public int EventId { get; set; }
+        public int BatchId { get; set; }
+        public string Action { get; set; } = "";
+        public decimal Before { get; set; }
+        public decimal After { get; set; }
+        public string Reason { get; set; } = "";
+        public string RecordedBy { get; set; } = "";
+        public DateTime CreatedAt { get; set; }
+    }
+
     public class WarehouseSnapshot
     {
         public DateTime AsOfDate { get; set; }
         public List<WarehouseProduct> Products { get; } = new();
         public List<WarehouseBatch> Batches { get; } = new();
         public List<WarehouseMovement> Movements { get; } = new();
+        public List<StockControlEvent> ControlEvents { get; } = new();
     }
 }
