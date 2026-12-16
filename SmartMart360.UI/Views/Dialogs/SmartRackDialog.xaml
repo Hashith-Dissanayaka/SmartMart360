@@ -1,0 +1,109 @@
+﻿<Window x:Class="SmartMart360.UI.Views.Dialogs.SmartRackDialog"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Rack configuration" Width="720" Height="760" MinWidth="480" MinHeight="420"
+ WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="CanResize"
+ Background="{DynamicResource BackgroundColor}" Foreground="{DynamicResource TextColor}" FontFamily="Segoe UI"
+ Closing="Dialog_Closing">
+    <Window.Resources>
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,5"/>
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextColor}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="FontSize" Value="12"/>
+        </Style>
+        <Style x:Key="RackInput" TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource InputColor}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource TextColor}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+            <Setter Property="MinHeight" Value="38"/>
+            <Setter Property="Padding" Value="10,7"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,18">
+            <TextBlock Text="INVENTORY / RACK SETUP" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryColor}"/>
+            <TextBlock x:Name="Heading" Text="Create a new rack" FontSize="26" FontWeight="SemiBold" Margin="0,6,0,4"/>
+            <TextBlock x:Name="Subtitle" Text="Define a sales-floor location, assign its product and set replenishment limits." Style="{StaticResource Hint}"/>
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="Fields" Margin="0,0,5,8">
+                <Border Background="{DynamicResource CardColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="12" Padding="18" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="01  Rack identity" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="Rack code *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="CodeBox" MaxLength="40" Style="{StaticResource RackInput}"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Rack name / location *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="NameBox" MaxLength="100" Style="{StaticResource RackInput}"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Assigned product *" Style="{StaticResource FieldLabel}" Margin="0,15,0,5"/>
+                        <ComboBox x:Name="ProductBox" DisplayMemberPath="Display" TextSearch.TextPath="Display"
+                IsEditable="True" IsTextSearchEnabled="True" IsTextSearchCaseSensitive="False"
+                StaysOpenOnEdit="True" MaxDropDownHeight="300" MinHeight="38"
+                SelectionChanged="Product_Changed" ToolTip="Type the beginning of a product name or open the list"/>
+                        <TextBlock Text="Type the beginning of a product name or select from the list. Usable warehouse stock is shown next to each product." Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+                        <TextBlock x:Name="ProductStock" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                        <TextBlock x:Name="ProductWarning" Foreground="{DynamicResource DangerColor}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                        <TextBlock x:Name="ProductHint" Style="{StaticResource Hint}" Margin="0,7,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="{DynamicResource CardColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" CornerRadius="12" Padding="18">
+                    <StackPanel>
+                        <TextBlock Text="02  Capacity and replenishment" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock x:Name="CapacityLabel" Text="Maximum capacity *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="CapacityBox" Style="{StaticResource RackInput}" TextChanged="Capacity_Changed"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock x:Name="RefillLabel" Text="Refill threshold *" Style="{StaticResource FieldLabel}"/>
+                                <TextBox x:Name="RefillBox" Style="{StaticResource RackInput}" Text="0" TextChanged="Capacity_Changed"/>
+                            </StackPanel>
+                        </Grid>
+                        <WrapPanel Margin="0,9,0,4">
+                            <Button x:Name="SuggestRefillButton" Content="Suggest refill (25%)" Style="{StaticResource SecondaryButtonStyle}" Click="SuggestRefill_Click"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="CapacityPreview" Style="{StaticResource Hint}" Margin="0,4,0,6"/>
+                        <TextBlock x:Name="StockHint" Text="Refill threshold must be lower than maximum capacity. Quantities use the product's base unit." Style="{StaticResource Hint}" Margin="0,9,0,12"/>
+                        <CheckBox x:Name="ActiveBox" Content="Active rack" IsChecked="True" Foreground="{DynamicResource TextColor}"/>
+                        <TextBlock Text="A rack must be empty before it can be deactivated. Creating a rack does not transfer stock." Style="{StaticResource Hint}" Margin="0,7,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Margin="0,12,0,0">
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource DangerColor}" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,10"/>
+            <Border BorderBrush="{DynamicResource BorderColor}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="CancelButton" Content="Cancel" IsCancel="True" MinWidth="100" Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0"/>
+                    <Button x:Name="SaveButton" Content="Create rack" IsDefault="True" MinWidth="130" Style="{StaticResource PrimaryButtonStyle}" Click="Save_Click"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Grid>
+</Window>
