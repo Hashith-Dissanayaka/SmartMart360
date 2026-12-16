@@ -97,7 +97,7 @@
                     <StackPanel>
                         <TextBlock Text="02  Current purchase order balance" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4"/>
                         <TextBlock Text="All quantities in this table are BASE units (e.g. Packet). Accepted = confirmed receipts only; draft batches are not included." Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-                        <DataGrid x:Name="OrderLinesTable" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" MaxHeight="155" MinHeight="55" RowBackground="{DynamicResource CardColor}" Background="{DynamicResource CardColor}" Foreground="{DynamicResource TextColor}" HorizontalScrollBarVisibility="Auto">
+                        <DataGrid x:Name="OrderLinesTable" SelectionMode="Single" SelectionUnit="FullRow" IsSynchronizedWithCurrentItem="False" SelectionChanged="OrderLinesTable_SelectionChanged" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" MaxHeight="155" MinHeight="55" RowBackground="{DynamicResource CardColor}" Background="{DynamicResource CardColor}" Foreground="{DynamicResource TextColor}" HorizontalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Product" Binding="{Binding OrderItem.ProductNameSnapshot}" Width="*" MinWidth="140"/>
                                 <DataGridTextColumn Header="Base unit" Binding="{Binding OrderItem.BaseUnitSnapshot}" Width="95"/>
@@ -115,7 +115,8 @@
                     <StackPanel>
                         <TextBlock Text="03  Record delivered goods — one row per batch" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6"/>
                         <TextBlock Text="Product from this purchase order *" Margin="0,0,0,3"/>
-                        <ComboBox x:Name="ItemPicker" DisplayMemberPath="Label" MinHeight="32" SelectionChanged="ItemPicker_SelectionChanged"/>
+                        <TextBlock Text="Select a product here or click its row in the purchase order balance above." Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="ItemPicker" IsSynchronizedWithCurrentItem="False" DisplayMemberPath="Label" MinHeight="32" SelectionChanged="ItemPicker_SelectionChanged"/>
                         <Border Style="{StaticResource GrnMetricStyle}" Margin="0,6,0,7" Padding="9,7">
                             <StackPanel>
                                 <TextBlock x:Name="ItemInfo" TextWrapping="Wrap" FontWeight="SemiBold"/>

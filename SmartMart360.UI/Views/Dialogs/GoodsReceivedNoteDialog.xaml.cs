@@ -102,8 +102,11 @@ namespace SmartMart360.UI.Views.Dialogs
         {
             updatingEditor = true; editing = null; activeLine = null; ItemPicker.SelectedIndex = -1;
             ClearInputs();
-            // A single order item needs no extra click. Pre-filled values are not unsaved batch edits.
-            if (lines.Count == 1) { ItemPicker.SelectedIndex = 0; activeLine = lines[0]; }
+            // Start with the first product that still has an unallocated balance.
+            // All products remain selectable, including fully allocated lines for legitimate rejected deliveries.
+            if (editable) activeLine = lines.FirstOrDefault(line => DraftRemaining(line) > 0);
+            ItemPicker.SelectedItem = activeLine;
+            OrderLinesTable.SelectedItem = activeLine;
             ItemPicker.IsEnabled = editable;
             ConfigureItem(activeLine, activeLine == null ? 0 : DefaultReceivingIndex(activeLine));
             ApplyBatchButton.Content = "+ Add batch"; editorDirty = false; updatingEditor = false; UpdatePreview();
@@ -120,6 +123,7 @@ namespace SmartMart360.UI.Views.Dialogs
             if (line == null)
             {
                 ReceivingUnitPicker.IsEnabled = false; ItemInfo.Text = "Select an order item to start.";
+                ItemInfo.SetResourceReference(TextBlock.ForegroundProperty, "TextColor");
                 QuantityLabel.Text = "Delivered *"; RejectedLabel.Text = "Rejected"; CostLabel.Text = "Actual cost / buy unit *";
                 CostHint.Text = ""; ExpiryLabel.Text = "Expiry date"; UnitGuide.Text = ""; FillRemainingButton.IsEnabled = false; return;
             }
@@ -131,17 +135,33 @@ namespace SmartMart360.UI.Views.Dialogs
             ReceivingUnitPicker.IsEnabled = ReceivingUnitPicker.Items.Count > 1;
             CostBox.Text = Number(item.OrderPurchaseCost); SetItemInfo(line);
         }
+        private void OrderLinesTable_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!ready || updatingEditor || !editable || busy || e.Source != OrderLinesTable) return;
+            var next = OrderLinesTable.SelectedItem as ReceiptOrderLine;
+            // Editing an existing batch must never change its original purchase order item.
+            if (editing != null || next == null)
+            {
+                updatingEditor = true; OrderLinesTable.SelectedItem = activeLine; updatingEditor = false;
+                return;
+            }
+            // Use the existing product-switch validation and unsaved-input confirmation.
+            ItemPicker.SelectedItem = next;
+        }
         private void ItemPicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (!ready || updatingEditor) return;
+            if (!ready || updatingEditor || !editable || busy) return;
             var next = ItemPicker.SelectedItem as ReceiptOrderLine;
             if (next == activeLine) return;
-            if ((editorDirty || editing != null) && MessageBox.Show(this, "Switching products clears the current un-applied batch fields. Continue?", "Change product", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+            if (editing != null || (editorDirty && MessageBox.Show(this, "Switching products clears the current un-applied batch fields. Continue?", "Change product", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes))
             {
-                updatingEditor = true; ItemPicker.SelectedItem = activeLine; updatingEditor = false; return;
+                updatingEditor = true;
+                ItemPicker.SelectedItem = activeLine; OrderLinesTable.SelectedItem = activeLine;
+                updatingEditor = false; return;
             }
-            updatingEditor = true; activeLine = next; ClearInputs(); ConfigureItem(next, next == null ? 0 : DefaultReceivingIndex(next));
-            editorDirty = editing != null; updatingEditor = false; UpdatePreview();
+            updatingEditor = true; activeLine = next; OrderLinesTable.SelectedItem = next;
+            ClearInputs(); ConfigureItem(next, next == null ? 0 : DefaultReceivingIndex(next));
+            editorDirty = false; updatingEditor = false; UpdatePreview();
         }
         private void ReceivingUnit_Changed(object sender, SelectionChangedEventArgs e)
         {
@@ -171,7 +191,22 @@ namespace SmartMart360.UI.Views.Dialogs
             var item = line.OrderItem;
             decimal remaining = DraftRemaining(line);
             string baseUnit = item.BaseUnitSnapshot, buyUnit = item.PurchaseUnitSnapshot;
-            ItemInfo.Text = $"Still to accept: {remaining:0.###} {baseUnit}  |  1 {buyUnit} = {item.ConversionFactor:0.###} {baseUnit}";
+            // Distinguish actual confirmed stock from quantities allocated in this unsaved draft.
+            if (line.Remaining == 0)
+            {
+                ItemInfo.Text = $"Completed — {item.ProductNameSnapshot}: all ordered quantity has already been received and confirmed. Remaining: 0 {baseUnit}.";
+                ItemInfo.SetResourceReference(TextBlock.ForegroundProperty, "DangerColor");
+            }
+            else if (remaining == 0)
+            {
+                ItemInfo.Text = $"Quantity complete — {item.ProductNameSnapshot}: the remaining order quantity is covered by this draft. Confirm the GRN to update stock.";
+                ItemInfo.SetResourceReference(TextBlock.ForegroundProperty, "DangerColor");
+            }
+            else
+            {
+                ItemInfo.Text = $"Still to accept: {remaining:0.###} {baseUnit}  |  1 {buyUnit} = {item.ConversionFactor:0.###} {baseUnit}";
+                ItemInfo.SetResourceReference(TextBlock.ForegroundProperty, remaining < 0 ? "DangerColor" : "TextColor");
+            }
             string currentUnit = receivingUnitIndex == 0 ? buyUnit : baseUnit;
             QuantityLabel.Text = $"Delivered ({currentUnit}) *";
             RejectedLabel.Text = $"Rejected ({baseUnit})";
@@ -251,7 +286,23 @@ namespace SmartMart360.UI.Views.Dialogs
             ValuePreview.SetResourceReference(TextBlock.ForegroundProperty, "SuccessColor");
             RejectReasonPanel.Visibility = PriceReasonPanel.Visibility = Visibility.Collapsed;
             ApplyBatchButton.IsEnabled = false; BatchHint.Text = "";
-            if (activeLine is not ReceiptOrderLine line) { ShowBatchMessage("Select a product to begin.", "SecondaryTextColor"); return; }
+            if (activeLine is not ReceiptOrderLine line)
+            {
+                if (editable && lines.Count > 0 && lines.All(x => DraftRemaining(x) == 0))
+                {
+                    bool confirmed = lines.All(x => x.Remaining == 0);
+                    ItemInfo.Text = confirmed ? "All products have been fully received and confirmed." : "All remaining product quantities are covered by this draft. Review and confirm the GRN.";
+                    ItemInfo.SetResourceReference(TextBlock.ForegroundProperty, "DangerColor");
+                    ShowBatchMessage("No additional accepted quantity is needed. Select a product to record a rejected-only delivery, if required.", "SecondaryTextColor");
+                }
+                else
+                {
+                    ItemInfo.Text = "Select an order item to start.";
+                    ItemInfo.SetResourceReference(TextBlock.ForegroundProperty, "TextColor");
+                    ShowBatchMessage("Select a product to begin.", "SecondaryTextColor");
+                }
+                return;
+            }
             SetItemInfo(line);
             var item = line.OrderItem;
             string baseUnit = item.BaseUnitSnapshot, buyUnit = item.PurchaseUnitSnapshot;
@@ -265,7 +316,11 @@ namespace SmartMart360.UI.Views.Dialogs
                 PriceReasonPanel.Visibility = validCost && costPreview != item.OrderPurchaseCost ? Visibility.Visible : Visibility.Collapsed;
                 if (string.IsNullOrWhiteSpace(QuantityBox.Text))
                 {
-                    ShowBatchMessage("Enter the actual delivered quantity using the selected unit, or use the remaining-quantity shortcut.", "SecondaryTextColor"); return;
+                    if (DraftRemaining(line) == 0)
+                        ShowBatchMessage("No additional accepted quantity is allowed. If excess goods arrived, record them as fully rejected with a reason.", "SecondaryTextColor");
+                    else
+                        ShowBatchMessage("Enter the actual delivered quantity using the selected unit, or use the remaining-quantity shortcut.", "SecondaryTextColor");
+                    return;
                 }
                 decimal received = ReadReceivedQuantity(line);
                 DeliveredPreview.Text = $"{received:0.###} {baseUnit}";
@@ -320,7 +375,7 @@ namespace SmartMart360.UI.Views.Dialogs
             if ((editorDirty || editing != null) && MessageBox.Show(this, "Discard the un-applied batch changes?", "Edit batch", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             editing = row; updatingEditor = true;
             activeLine = lines.FirstOrDefault(x => x.OrderItem.PurchaseOrderItemId == row.PurchaseOrderItemId);
-            ItemPicker.SelectedItem = activeLine; ConfigureItem(activeLine, activeLine == null ? 0 : DefaultReceivingIndex(activeLine));
+            ItemPicker.SelectedItem = activeLine; OrderLinesTable.SelectedItem = activeLine; ConfigureItem(activeLine, activeLine == null ? 0 : DefaultReceivingIndex(activeLine));
             ItemPicker.IsEnabled = false; // Keep the original product fixed while editing its batch.
             QuantityBox.Text = Number(activeLine == null ? row.ReceivedQuantity : row.ReceivedQuantity / ReceivingFactor(activeLine, receivingUnitIndex)); RejectedBox.Text = Number(row.RejectedQuantity); CostBox.Text = Number(row.ActualPurchaseCost);
             BatchBox.Text = row.SupplierBatchNumber ?? ""; ExpiryBox.SelectedDate = row.ExpiryDate; invalidExpiryDate = false;
