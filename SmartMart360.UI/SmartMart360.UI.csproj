@@ -9,6 +9,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WPF" Version="2.2.0" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SmartMart360.Core\SmartMart360.Core.csproj" />
     <ProjectReference Include="..\SmartMart360.Data\SmartMart360.Data.csproj" />
   </ItemGroup>

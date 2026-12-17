@@ -1,0 +1,302 @@
+﻿<Window x:Class="SmartMart360.UI.Views.Dialogs.GoodsReceivedNoteDialog"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Goods received note" Width="1180" Height="850" MinWidth="700" MinHeight="480" Language="en-GB" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+ FontFamily="Segoe UI" Background="{DynamicResource BackgroundColor}" Foreground="{DynamicResource TextColor}" Loaded="Window_Loaded" Closing="Window_Closing">
+    <Window.Resources>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource InputColor}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Padding" Value="7,3"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="GrnCalendarStyle" TargetType="{x:Type Calendar}"
+               BasedOn="{StaticResource {x:Type Calendar}}">
+            <Setter Property="Background" Value="{DynamicResource CardColor}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Calendar}">
+                        <Border x:Name="PART_Root" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8" Padding="4" Opacity="1"
+                                SnapsToDevicePixels="True">
+                            <CalendarItem x:Name="PART_CalendarItem"
+                                          Style="{TemplateBinding CalendarItemStyle}"
+                                          HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                          Background="Transparent" BorderThickness="0"
+                                          Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="GrnCardStyle" TargetType="Border" BasedOn="{StaticResource DashboardCardStyle}">
+            <Setter Property="Padding" Value="10"/>
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>
+        <Style x:Key="GrnMetricStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource BackgroundColor}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="12" x:Name="DialogRoot">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,12">
+            <Border DockPanel.Dock="Right" Padding="12,6" CornerRadius="8" Background="{DynamicResource CardColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" VerticalAlignment="Center">
+                <TextBlock x:Name="StatusText" FontWeight="SemiBold"/>
+            </Border>
+            <StackPanel>
+                <TextBlock x:Name="Heading" FontSize="24" FontWeight="SemiBold"/>
+                <TextBlock x:Name="Subtitle" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+            </StackPanel>
+        </DockPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="BodyScroll">
+            <StackPanel Margin="0,0,8,0">
+                <Border Style="{StaticResource GrnCardStyle}" Margin="0,0,0,7">
+                    <StackPanel>
+                        <TextBlock Text="01  Delivery information" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                        <TextBlock x:Name="OrderInfo" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,8,0">
+                                <TextBlock Text="Delivery note number *" Margin="0,0,0,4"/>
+                                <TextBox x:Name="ReferenceBox" TextChanged="Header_Changed" MaxLength="100" ToolTip="Enter the supplier delivery note number. Use a unique reference for this order."/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                <TextBlock Text="Invoice no. (optional)" Margin="0,0,0,4"/>
+                                <TextBox x:Name="InvoiceBox" TextChanged="Header_Changed" MaxLength="100"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Received date (dd/MM/yyyy) *" Margin="0,0,0,4"/>
+                                <DatePicker x:Name="ReceivedDateBox" CalendarStyle="{StaticResource GrnCalendarStyle}" SelectedDateFormat="Short" SelectedDateChanged="ReceivedDate_Changed" DateValidationError="Date_Invalid"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Notes (optional)" Margin="0,5,0,3"/>
+                        <TextBox x:Name="NotesBox" TextChanged="Header_Changed" MaxLength="500" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="30" MaxHeight="65" VerticalScrollBarVisibility="Auto"/>
+                        <TextBlock x:Name="AuditText" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource GrnCardStyle}" Margin="0,0,0,7">
+                    <StackPanel>
+                        <TextBlock Text="02  Current purchase order balance" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBlock Text="All quantities in this table are BASE units (e.g. Packet). Accepted = confirmed receipts only; draft batches are not included." Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <DataGrid x:Name="OrderLinesTable" SelectionMode="Single" SelectionUnit="FullRow" IsSynchronizedWithCurrentItem="False" SelectionChanged="OrderLinesTable_SelectionChanged" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" MaxHeight="155" MinHeight="55" RowBackground="{DynamicResource CardColor}" Background="{DynamicResource CardColor}" Foreground="{DynamicResource TextColor}" HorizontalScrollBarVisibility="Auto">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Product" Binding="{Binding OrderItem.ProductNameSnapshot}" Width="*" MinWidth="140"/>
+                                <DataGridTextColumn Header="Base unit" Binding="{Binding OrderItem.BaseUnitSnapshot}" Width="95"/>
+                                <DataGridTextColumn Header="Ordered" Binding="{Binding OrderItem.OrderedBaseQuantity,StringFormat={}{0:0.###}}" Width="100"/>
+                                <DataGridTextColumn Header="Accepted" Binding="{Binding PreviouslyAccepted,StringFormat={}{0:0.###}}" Width="100"/>
+                                <DataGridTextColumn Header="Remaining" Binding="{Binding Remaining,StringFormat={}{0:0.###}}" Width="100"/>
+                                <DataGridTextColumn Header="Buy unit" Binding="{Binding OrderItem.PurchaseUnitSnapshot}" Width="90"/>
+                                <DataGridTextColumn Header="Units / buy unit" Binding="{Binding OrderItem.ConversionFactor,StringFormat={}{0:0.###}}" Width="125"/>
+                                <DataGridTextColumn Header="Cost / buy unit (Rs.)" Binding="{Binding OrderItem.OrderPurchaseCost,StringFormat={}{0:N2}}" Width="165"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+                <Border x:Name="EditorPanel" Style="{StaticResource GrnCardStyle}" Margin="0,0,0,7">
+                    <StackPanel>
+                        <TextBlock Text="03  Record delivered goods — one row per batch" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                        <TextBlock Text="Product from this purchase order *" Margin="0,0,0,3"/>
+                        <TextBlock Text="Select a product here or click its row in the purchase order balance above." Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="ItemPicker" IsSynchronizedWithCurrentItem="False" DisplayMemberPath="Label" MinHeight="32" SelectionChanged="ItemPicker_SelectionChanged"/>
+                        <Border Style="{StaticResource GrnMetricStyle}" Margin="0,6,0,7" Padding="9,7">
+                            <StackPanel>
+                                <TextBlock x:Name="ItemInfo" TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="UnitGuide" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,3,0,0"/>
+                                <Button x:Name="FillRemainingButton" Content="Use remaining quantity as delivered" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Click="FillRemaining_Click" Margin="0,5,0,0" ToolTip="Copies the remaining accepted balance into the delivered field in base units. Check against the actual delivery."/>
+                            </StackPanel>
+                        </Border>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.1*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="1.3*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,6,0">
+                                <TextBlock Text="Count goods in" Margin="0,0,0,3"/>
+                                <ComboBox x:Name="ReceivingUnitPicker" MinHeight="30" SelectionChanged="ReceivingUnit_Changed"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,6,0">
+                                <TextBlock x:Name="QuantityLabel" Text="Delivered *" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                                <TextBox x:Name="QuantityBox" TextChanged="Editor_Changed" ToolTip="Enter actual delivered goods including rejects. Check the selected unit first."/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Margin="0,0,6,0">
+                                <TextBlock x:Name="RejectedLabel" Text="Rejected (base)" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                                <TextBox x:Name="RejectedBox" TextChanged="Editor_Changed" ToolTip="Damaged or unwanted goods, in base units only."/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="3">
+                                <TextBlock x:Name="CostLabel" Text="Actual cost / buy unit *" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                                <TextBox x:Name="CostBox" TextChanged="Editor_Changed" ToolTip="Supplier cost for one original purchase unit, not one base unit."/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock x:Name="CostHint" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Margin="0,0,6,0">
+                                <TextBlock Text="Supplier batch no. (optional)" Margin="0,0,0,3"/>
+                                <TextBox x:Name="BatchBox" MaxLength="100" TextChanged="Editor_Changed"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock x:Name="ExpiryLabel" Text="Expiry date" Margin="0,0,0,3"/>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Clear" Style="{StaticResource SecondaryButtonStyle}" Height="30" Margin="5,0,0,0" Click="ClearExpiry_Click"/>
+                                    <DatePicker x:Name="ExpiryBox" CalendarStyle="{StaticResource GrnCalendarStyle}" SelectedDateFormat="Short" SelectedDateChanged="Expiry_Changed" DateValidationError="Date_Invalid"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel x:Name="RejectReasonPanel" Visibility="Collapsed" Margin="0,6,0,0">
+                            <TextBlock Text="Why are goods rejected? *" Margin="0,0,0,3"/>
+                            <TextBox x:Name="RejectReasonBox" MaxLength="500" TextChanged="Editor_Changed"/>
+                        </StackPanel>
+                        <StackPanel x:Name="PriceReasonPanel" Visibility="Collapsed" Margin="0,6,0,0">
+                            <TextBlock Text="Why did the supplier price change? * (Manager review required)" TextWrapping="Wrap" Margin="0,0,0,3"/>
+                            <TextBox x:Name="PriceReasonBox" MaxLength="500" TextChanged="Editor_Changed"/>
+                        </StackPanel>
+                        <UniformGrid Columns="3" Margin="0,7,0,0">
+                            <Border Style="{StaticResource GrnMetricStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Delivered (base units)" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="DeliveredPreview" Text="—" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource GrnMetricStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="To accept (on confirm)" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="AcceptedPreview" Text="—" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource SuccessColor}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource GrnMetricStyle}" Margin="0">
+                                <StackPanel>
+                                    <TextBlock Text="Accepted value (Rs.)" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="ValuePreview" Text="—" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource SuccessColor}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                        <TextBlock x:Name="BatchPreview" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource SecondaryTextColor}" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="BatchHint" TextWrapping="Wrap" Margin="0,3,0,0" Foreground="{DynamicResource SecondaryTextColor}"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,0,0">
+                            <Button Content="Clear / cancel edit" Style="{StaticResource SecondaryButtonStyle}" Click="ClearBatch_Click" Margin="0,0,6,0"/>
+                            <Button x:Name="ApplyBatchButton" Content="+ Add batch" Style="{StaticResource PrimaryButtonStyle}" Click="ApplyBatch_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource GrnCardStyle}" Margin="0,0,0,7">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <StackPanel x:Name="BatchActions" DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Edit selected" Style="{StaticResource SecondaryButtonStyle}" Click="EditBatch_Click" Margin="0,0,6,0"/>
+                                <Button Content="Remove selected" Style="{StaticResource SecondaryButtonStyle}" Click="RemoveBatch_Click"/>
+                            </StackPanel>
+                            <TextBlock Text="04  Added batches" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Text="Select a row to edit or remove it. Scroll the table sideways for costs, expiry and reasons." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4"/>
+                        <DataGrid x:Name="BatchesTable" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" SelectionMode="Single" MinHeight="72" MaxHeight="200" RowBackground="{DynamicResource CardColor}" Background="{DynamicResource CardColor}" Foreground="{DynamicResource TextColor}" HorizontalScrollBarVisibility="Auto">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Product" Binding="{Binding ProductName}" Width="*" MinWidth="125"/>
+                                <DataGridTextColumn Header="Unit" Binding="{Binding BaseUnit}" Width="82"/>
+                                <DataGridTextColumn Header="Received" Binding="{Binding ReceivedQuantity,StringFormat={}{0:0.###}}" Width="85"/>
+                                <DataGridTextColumn Header="Rejected" Binding="{Binding RejectedQuantity,StringFormat={}{0:0.###}}" Width="85"/>
+                                <DataGridTextColumn Header="Accepted" Binding="{Binding AcceptedQuantity,StringFormat={}{0:0.###}}" Width="85"/>
+                                <DataGridTextColumn Header="Accepted value" Binding="{Binding LineTotal,StringFormat={}{0:N2}}" Width="140"/>
+                                <DataGridTextColumn Header="Supplier batch" Binding="{Binding SupplierBatchNumber}" Width="125"/>
+                                <DataGridTextColumn Header="Expiry" Binding="{Binding ExpiryDate,StringFormat={}{0:yyyy-MM-dd}}" Width="110"/>
+                                <DataGridTextColumn Header="Actual / buy unit" Binding="{Binding ActualPurchaseCost,StringFormat={}{0:N2}}" Width="140"/>
+                                <DataGridTextColumn Header="PO / buy unit" Binding="{Binding ApprovedPurchaseCost,StringFormat={}{0:N2}}" Width="135"/>
+                                <DataGridTextColumn Header="Buy unit" Binding="{Binding PurchaseUnit}" Width="100"/>
+                                <DataGridTextColumn Header="Base unit cost" Binding="{Binding ActualUnitCost,StringFormat={}{0:0.######}}" Width="110"/>
+                                <DataGridTextColumn Header="Stock batch ID" Binding="{Binding StockBatchId}" Width="110"/>
+                                <DataGridTextColumn Header="Rejection reason" Binding="{Binding RejectionReason}" Width="200"/>
+                                <DataGridTextColumn Header="Price change reason" Binding="{Binding PriceChangeReason}" Width="200"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource GrnCardStyle}" Margin="0,0,0,7">
+                    <StackPanel>
+                        <TextBlock Text="05  Goods receipt summary" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBlock Text="Added batches only. Quantities are shown per product in its base unit." Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                        <UniformGrid Columns="4" Margin="0,0,0,8">
+                            <Border Style="{StaticResource GrnMetricStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Total batches" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="BatchCountText" FontSize="19" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource GrnMetricStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Batches with rejected goods" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="RejectedCountText" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource WarningColor}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource GrnMetricStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Rejected value (Rs., estimate)" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="RejectedValueText" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource DangerColor}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource GrnMetricStyle}" Margin="0">
+                                <StackPanel>
+                                    <TextBlock Text="Accepted total (Rs.)" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                                    <TextBlock x:Name="TotalText" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource SuccessColor}" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                        <TextBlock Text="Quantity breakdown by product" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                        <TextBlock x:Name="EmptySummaryText" Text="No batches added yet. Add a batch to see the receipt summary." Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                        <DataGrid x:Name="ProductSummaryTable" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" MaxHeight="220" MinHeight="55" RowBackground="{DynamicResource CardColor}" Background="{DynamicResource CardColor}" Foreground="{DynamicResource TextColor}" HorizontalScrollBarVisibility="Auto" Visibility="Collapsed">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Product" Binding="{Binding ProductName}" Width="*" MinWidth="125"/>
+                                <DataGridTextColumn Header="Unit" Binding="{Binding BaseUnit}" Width="90"/>
+                                <DataGridTextColumn Header="Delivered" Binding="{Binding Delivered,StringFormat={}{0:0.###}}" Width="100"/>
+                                <DataGridTextColumn Header="Rejected" Binding="{Binding Rejected,StringFormat={}{0:0.###}}" Width="95"/>
+                                <DataGridTextColumn Header="Accepted" Binding="{Binding Accepted,StringFormat={}{0:0.###}}" Width="95"/>
+                                <DataGridTextColumn Header="Accepted value (Rs.)" Binding="{Binding AcceptedValue,StringFormat={}{0:N2}}" Width="160"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock Text="Rejected value is an estimate at actual receipt prices, not an amount payable. Only the accepted total is recorded as receipt value." Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,6,0,3"/>
+                        <TextBlock x:Name="VarianceText" TextWrapping="Wrap" Foreground="{DynamicResource WarningColor}" Margin="0,3,0,0"/>
+                        <CheckBox x:Name="AcceptVarianceBox" Content="I reviewed and accept the actual purchase price changes (Manager only)." Visibility="Collapsed" Margin="0,3,0,0"/>
+                        <TextBlock x:Name="StockNotice" TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <Grid Grid.Row="2" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                <TextBlock x:Name="FooterTotal" FontWeight="SemiBold" Foreground="{DynamicResource SuccessColor}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="MessageText" TextWrapping="Wrap" Foreground="{DynamicResource DangerColor}" MaxHeight="70"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Close" Style="{StaticResource SecondaryButtonStyle}" Click="Close_Click" Margin="0,0,6,0"/>
+                <Button x:Name="SaveButton" Content="Save draft" Style="{StaticResource SecondaryButtonStyle}" Click="Save_Click" Margin="0,0,6,0"/>
+                <Button x:Name="ConfirmButton" Content="Confirm goods receipt" Style="{StaticResource PrimaryButtonStyle}" Click="Confirm_Click"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

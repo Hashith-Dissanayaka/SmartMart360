@@ -1,0 +1,497 @@
+﻿<UserControl x:Class="SmartMart360.UI.Views.Dashboards.ManagerDashboard"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+ xmlns:lvc="clr-namespace:LiveChartsCore.SkiaSharpView.WPF;assembly=LiveChartsCore.SkiaSharpView.WPF"
+ Background="{DynamicResource BackgroundColor}" Foreground="{DynamicResource TextColor}" FontFamily="Segoe UI" Loaded="Page_Loaded" Unloaded="Page_Unloaded">
+    <UserControl.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+        </Style>
+        <Style x:Key="Muted" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextColor}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="PanelTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardColor}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Padding" Value="9"/>
+            <Setter Property="Margin" Value="3"/>
+        </Style>
+        <Style x:Key="DashButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Setter Property="Background" Value="{DynamicResource CardColor}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="MinHeight" Value="28"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource PrimaryColor}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="B" Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="CompactNote" TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+            <Setter Property="TextWrapping" Value="NoWrap"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+        <Style x:Key="DetailButton" TargetType="Button" BasedOn="{StaticResource DashButton}">
+            <Setter Property="Padding" Value="6,2"/>
+            <Setter Property="MinHeight" Value="22"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+    </UserControl.Resources>
+    <Grid Margin="2">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid Margin="3,0,3,3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="Welcome" Text="Manager dashboard" FontSize="15" FontWeight="SemiBold" Margin="0,0,12,0"/>
+                <TextBlock x:Name="SnapshotDate" Text="Loading…" Style="{StaticResource CompactNote}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="LiveNotice" Text="  •  LIVE" Foreground="{DynamicResource SuccessColor}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" ToolTip="Read-only snapshot of operational records, including test records."/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="WeekButton" Content="7 days" Style="{StaticResource DashButton}" Click="Week_Click" Margin="0,0,4,0"/>
+                <Button x:Name="MonthButton" Content="30 days" Style="{StaticResource DashButton}" Click="Month_Click" Margin="0,0,4,0"/>
+                <Button x:Name="RefreshButton" Style="{StaticResource DashButton}" Click="Refresh_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="ArrowClockwise24" Margin="0,0,4,0"/>
+                        <TextBlock Text="Refresh"/>
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+        <Grid x:Name="DashboardViewport" Grid.Row="1" SizeChanged="Viewport_SizeChanged" ClipToBounds="True">
+            <Viewbox Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Grid x:Name="Body" Width="1440" Height="740">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="94*"/>
+                        <RowDefinition Height="213*"/>
+                        <RowDefinition Height="211*"/>
+                        <RowDefinition Height="222*"/>
+                    </Grid.RowDefinitions>
+                    <UniformGrid x:Name="KpiGrid" Columns="6" Grid.Row="0" Margin="0,0,0,2">
+                        <Border CornerRadius="11" Margin="3" Padding="9,7">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#4338CA" Offset="0"/>
+                                    <GradientStop Color="#6366F1" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <StackPanel>
+                                <DockPanel>
+                                    <ui:SymbolIcon DockPanel.Dock="Right" Symbol="Cart24" Foreground="#E0F2FE" FontSize="18"/>
+                                    <TextBlock Text="Today’s net sales" Foreground="#F8FAFC" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <TextBlock x:Name="KpiNet" Text="—" Foreground="White" FontWeight="Bold" FontSize="21" Margin="0,3,0,2" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <TextBlock x:Name="SubNet" Text="After refunds" Foreground="#F1F5F9" FontSize="10" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <Viewbox Stretch="Fill" Height="13" Margin="0,3,0,0">
+                                    <Canvas Width="180" Height="22">
+                                        <Polyline x:Name="SparkNet" Stroke="#E0F2FE" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="11" Margin="3" Padding="9,7">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#047857" Offset="0"/>
+                                    <GradientStop Color="#0D9488" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <StackPanel>
+                                <DockPanel>
+                                    <ui:SymbolIcon DockPanel.Dock="Right" Symbol="Cart24" Foreground="#E0F2FE" FontSize="18"/>
+                                    <TextBlock Text="Today’s gross profit" Foreground="#F8FAFC" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <TextBlock x:Name="KpiProfit" Text="—" Foreground="White" FontWeight="Bold" FontSize="21" Margin="0,3,0,2" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <TextBlock x:Name="SubProfit" Text="Net sales − batch cost" Foreground="#F1F5F9" FontSize="10" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <Viewbox Stretch="Fill" Height="13" Margin="0,3,0,0">
+                                    <Canvas Width="180" Height="22">
+                                        <Polyline x:Name="SparkProfit" Stroke="#E0F2FE" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="11" Margin="3" Padding="9,7">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#1D4ED8" Offset="0"/>
+                                    <GradientStop Color="#0284C7" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <StackPanel>
+                                <DockPanel>
+                                    <ui:SymbolIcon DockPanel.Dock="Right" Symbol="Clock24" Foreground="#E0F2FE" FontSize="18"/>
+                                    <TextBlock Text="Today’s bills" Foreground="#F8FAFC" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <TextBlock x:Name="KpiBills" Text="—" Foreground="White" FontWeight="Bold" FontSize="21" Margin="0,3,0,2" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <TextBlock x:Name="SubBills" Text="Completed transactions" Foreground="#F1F5F9" FontSize="10" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <Viewbox Stretch="Fill" Height="13" Margin="0,3,0,0">
+                                    <Canvas Width="180" Height="22">
+                                        <Polyline x:Name="SparkBills" Stroke="#E0F2FE" StrokeThickness="1.8" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                    </Canvas>
+                                </Viewbox>
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="11" Margin="3" Padding="9,7">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#0E7490" Offset="0"/>
+                                    <GradientStop Color="#0891B2" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <StackPanel>
+                                <DockPanel>
+                                    <ui:SymbolIcon DockPanel.Dock="Right" Symbol="Cart24" Foreground="#E0F2FE" FontSize="18"/>
+                                    <TextBlock Text="Active products" Foreground="#F8FAFC" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <TextBlock x:Name="KpiProducts" Text="—" Foreground="White" FontWeight="Bold" FontSize="21" Margin="0,3,0,2" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <TextBlock x:Name="SubProducts" Text="Active catalogue" Foreground="#F1F5F9" FontSize="10" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="11" Margin="3" Padding="9,7">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#B45309" Offset="0"/>
+                                    <GradientStop Color="#D97706" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <StackPanel>
+                                <DockPanel>
+                                    <ui:SymbolIcon DockPanel.Dock="Right" Symbol="Add24" Foreground="#E0F2FE" FontSize="18"/>
+                                    <TextBlock Text="Low stock" Foreground="#F8FAFC" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <TextBlock x:Name="KpiLow" Text="—" Foreground="White" FontWeight="Bold" FontSize="21" Margin="0,3,0,2" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <TextBlock x:Name="SubLow" Text="At / below reorder level" Foreground="#F1F5F9" FontSize="10" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border CornerRadius="11" Margin="3" Padding="9,7">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#B91C1C" Offset="0"/>
+                                    <GradientStop Color="#DB2777" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <StackPanel>
+                                <DockPanel>
+                                    <ui:SymbolIcon DockPanel.Dock="Right" Symbol="Clock24" Foreground="#E0F2FE" FontSize="18"/>
+                                    <TextBlock Text="Expiring soon" Foreground="#F8FAFC" FontSize="11" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <TextBlock x:Name="KpiExpiry" Text="—" Foreground="White" FontWeight="Bold" FontSize="21" Margin="0,3,0,2" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                <TextBlock x:Name="SubExpiry" Text="Next 7 days (excludes expired)" Foreground="#F1F5F9" FontSize="10" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2.05*"/>
+                            <ColumnDefinition Width="1.15*"/>
+                            <ColumnDefinition Width="1.05*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="SalesPanel" Grid.Column="0" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="SalesPanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Sales performance" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <lvc:CartesianChart x:Name="SalesChart" Background="{DynamicResource CardColor}" LegendPosition="Hidden"/>
+                                    <Grid Grid.Row="1">
+                                        <StackPanel x:Name="SalesLegend" ClipToBounds="True"/>
+                                    </Grid>
+                                </Grid>
+                                <TextBlock x:Name="SalesNote" Grid.Row="2" Style="{StaticResource CompactNote}" Margin="0,3,0,0"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="CategoryPanel" Grid.Column="1" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="CategoryPanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Sales by category" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="0.9*"/>
+                                        <ColumnDefinition Width="1.1*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Margin="0,0,5,0">
+                                        <lvc:PieChart x:Name="CategoryChart" Background="{DynamicResource CardColor}" LegendPosition="Hidden"/>
+                                    </Grid>
+                                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                                        <StackPanel x:Name="CategoryLegend" ClipToBounds="True"/>
+                                    </Grid>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="PaymentPanel" Grid.Column="2" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="PaymentPanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Payment collection" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1*"/>
+                                        <ColumnDefinition Width="1*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Margin="0,0,5,0">
+                                        <lvc:PieChart x:Name="PaymentChart" Background="{DynamicResource CardColor}" LegendPosition="Hidden"/>
+                                    </Grid>
+                                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                                        <StackPanel x:Name="PaymentLegend" ClipToBounds="True"/>
+                                    </Grid>
+                                </Grid>
+                                <TextBlock x:Name="PaymentNote" Grid.Row="2" Style="{StaticResource CompactNote}" Margin="0,3,0,0"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*"/>
+                            <ColumnDefinition Width="1*"/>
+                            <ColumnDefinition Width="1.05*"/>
+                            <ColumnDefinition Width="1.15*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="FinancePanel" Grid.Column="0" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="FinancePanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Financial performance" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1*"/>
+                                        <ColumnDefinition Width="1.1*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Margin="0,0,5,0">
+                                        <lvc:CartesianChart x:Name="FinanceChart" Background="{DynamicResource CardColor}" LegendPosition="Hidden"/>
+                                    </Grid>
+                                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                                        <StackPanel x:Name="FinanceLegend" ClipToBounds="True"/>
+                                    </Grid>
+                                </Grid>
+                                <TextBlock x:Name="FinanceNote" Grid.Row="2" Style="{StaticResource CompactNote}" Margin="0,3,0,0"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="InventoryPanel" Grid.Column="1" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="InventoryPanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Inventory health" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1*"/>
+                                        <ColumnDefinition Width="1*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid Margin="0,0,5,0">
+                                        <lvc:PieChart x:Name="InventoryChart" Background="{DynamicResource CardColor}" LegendPosition="Hidden"/>
+                                    </Grid>
+                                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                                        <StackPanel x:Name="InventoryLegend" ClipToBounds="True"/>
+                                    </Grid>
+                                </Grid>
+                                <TextBlock x:Name="StockNote" Grid.Row="2" Style="{StaticResource CompactNote}" Margin="0,3,0,0"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="ExpiryPanel" Grid.Column="2" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="ExpiryPanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Expiry &amp; recall" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <lvc:CartesianChart x:Name="ExpiryChart" Background="{DynamicResource CardColor}" LegendPosition="Hidden"/>
+                                    <Grid Grid.Row="1">
+                                        <StackPanel x:Name="ExpiryRows" ClipToBounds="True"/>
+                                    </Grid>
+                                </Grid>
+                                <TextBlock x:Name="ExpiryNote" Grid.Row="2" Style="{StaticResource CompactNote}" Margin="0,3,0,0"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="RackPanel" Grid.Column="3" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="RackPanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Smart rack monitor" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <StackPanel x:Name="RackRows" ClipToBounds="True"/>
+                                </Grid>
+                                <TextBlock x:Name="RackNote" Grid.Row="2" Style="{StaticResource CompactNote}" Margin="0,3,0,0"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <Grid Grid.Row="3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*"/>
+                            <ColumnDefinition Width="1*"/>
+                            <ColumnDefinition Width="1*"/>
+                            <ColumnDefinition Width="1.16*"/>
+                            <ColumnDefinition Width="1.13*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border x:Name="TopPanel" Grid.Column="0" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="TopPanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Top products" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <StackPanel x:Name="TopRows" ClipToBounds="True"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="SlowPanel" Grid.Column="1" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="SlowPanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Slow / dead stock" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <StackPanel x:Name="SlowRows" ClipToBounds="True"/>
+                                </Grid>
+                                <TextBlock x:Name="SlowNote" Grid.Row="2" Style="{StaticResource CompactNote}" Margin="0,3,0,0"/>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="AlertsPanel" Grid.Column="2" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="AlertsPanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Priority alerts" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <StackPanel x:Name="AlertRows" ClipToBounds="True"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="CashPanel" Grid.Column="3" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="CashPanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Purchasing &amp; cash" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <StackPanel x:Name="ControlRows" ClipToBounds="True"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                        <Border x:Name="RecentPanel" Grid.Column="4" Style="{StaticResource Panel}" ClipToBounds="True">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,4">
+                                    <Button DockPanel.Dock="Right" Content="Details" Tag="RecentPanel" Style="{StaticResource DetailButton}" Click="Details_Click"/>
+                                    <TextBlock Text="Recent activity" Style="{StaticResource PanelTitle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <Grid Grid.Row="1">
+                                    <StackPanel x:Name="ActivityRows" ClipToBounds="True"/>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Viewbox>
+        </Grid>
+        <Border x:Name="ErrorPanel" Grid.Row="1" Visibility="Collapsed" Background="{DynamicResource BackgroundColor}" Padding="24">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="540">
+                <TextBlock x:Name="ErrorTitle" Text="Dashboard unavailable" FontSize="24" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                <TextBlock x:Name="ErrorMessage" TextWrapping="Wrap" Margin="0,12" Foreground="{DynamicResource SecondaryTextColor}"/>
+                <Button Content="Retry" Style="{StaticResource DashButton}" Click="Refresh_Click" HorizontalAlignment="Center"/>
+            </StackPanel>
+        </Border>
+
+    </Grid>
+</UserControl>

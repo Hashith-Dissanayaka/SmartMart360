@@ -1,0 +1,206 @@
+﻿<UserControl x:Class="SmartMart360.UI.Views.Business.Purchasing.SupplierManagementPage"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+ FontFamily="Segoe UI" Foreground="{DynamicResource TextColor}" Loaded="Page_Loaded">
+    <UserControl.Resources>
+        <Style x:Key="SupplierActionButtonStyle" TargetType="Button" BasedOn="{StaticResource SecondaryButtonStyle}">
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Margin" Value="0,0,5,0"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+        <Style x:Key="ManagerActionStyle" TargetType="Button" BasedOn="{StaticResource SupplierActionButtonStyle}">
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding CanManageActions, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <DataTemplate x:Key="SupplierActionsTemplate">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource ManagerActionStyle}" Click="Edit_Click" ToolTip="Edit supplier" AutomationProperties.Name="Edit supplier">
+                    <ui:SymbolIcon Symbol="Edit24" FontSize="18"/>
+                </Button>
+                <Button Click="Status_Click">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource ManagerActionStyle}">
+                            <Setter Property="ToolTip" Value="Activate supplier"/>
+                            <Setter Property="AutomationProperties.Name" Value="Activate supplier"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                    <Setter Property="ToolTip" Value="Deactivate supplier"/>
+                                    <Setter Property="AutomationProperties.Name" Value="Deactivate supplier"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                    <ui:SymbolIcon Symbol="Power24" FontSize="18">
+                        <ui:SymbolIcon.Style>
+                            <Style TargetType="ui:SymbolIcon">
+                                <Setter Property="Foreground" Value="{DynamicResource SuccessColor}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource DangerColor}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ui:SymbolIcon.Style>
+                    </ui:SymbolIcon>
+                </Button>
+                <Button Style="{StaticResource SupplierActionButtonStyle}" Click="Details_Click" ToolTip="View supplier details" AutomationProperties.Name="View supplier details">
+                    <ui:SymbolIcon Symbol="Info24" FontSize="18"/>
+                </Button>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="StatusTemplate">
+            <Border CornerRadius="10" Padding="8,4" HorizontalAlignment="Left" BorderThickness="1">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{DynamicResource BackgroundColor}"/>
+                        <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                <Setter Property="Background" Value="#2016A34A"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource SuccessColor}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Foreground="{DynamicResource TextColor}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Text" Value="Inactive"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                    <Setter Property="Text" Value="Active"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Border>
+        </DataTemplate>
+    </UserControl.Resources>
+    <Grid x:Name="PageRoot" Background="Transparent" Focusable="True" FocusVisualStyle="{x:Null}" PreviewMouseDown="PageRoot_PreviewMouseDown">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Style="{StaticResource SecondaryButtonStyle}" Content="Refresh" Click="Refresh_Click" Margin="0,0,8,0"/>
+                <Button x:Name="AddButton" Style="{StaticResource PrimaryButtonStyle}" Content="+ Add Supplier" Click="Add_Click"/>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Supplier Management" FontSize="24" FontWeight="SemiBold"/>
+                <TextBlock Text="Manage supplier contacts and credit terms" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+            </StackPanel>
+        </DockPanel>
+        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
+            <Border Style="{StaticResource DashboardCardStyle}" Margin="0,0,8,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="38" Height="38" CornerRadius="10" VerticalAlignment="Center"
+             Background="{DynamicResource SelectedColor}">
+                        <Viewbox Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path Data="M 2,5 L 14,5 L 14,17 L 2,17 Z M 14,9 L 19,9 L 22,13 L 22,17 L 14,17 M 6,17 A 2.5,2.5 0 1 0 11,17 M 16,17 A 2.5,2.5 0 1 0 21,17" Stroke="{DynamicResource PrimaryColor}" StrokeThickness="1.7"
+             StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Total suppliers" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TotalText" Text="—" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource DashboardCardStyle}" Margin="4,0,4,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="38" Height="38" CornerRadius="10" VerticalAlignment="Center"
+             Background="{DynamicResource BackgroundColor}">
+                        <Viewbox Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path Data="M 12,2 A 10,10 0 1 1 12,22 A 10,10 0 1 1 12,2 Z M 7,12 L 10.5,15.5 L 17,9" Stroke="{DynamicResource SuccessColor}" StrokeThickness="1.7"
+             StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Active suppliers" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ActiveText" Text="—" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <Border Style="{StaticResource DashboardCardStyle}" Margin="8,0,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="38" Height="38" CornerRadius="10" VerticalAlignment="Center"
+             Background="{DynamicResource BackgroundColor}">
+                        <Viewbox Width="22" Height="22" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Path Data="M 12,2 A 10,10 0 1 1 12,22 A 10,10 0 1 1 12,2 Z M 8,12 L 16,12" Stroke="{DynamicResource SecondaryTextColor}" StrokeThickness="1.7"
+             StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Inactive suppliers" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="InactiveText" Text="—" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </UniformGrid>
+        <Border Grid.Row="2" Style="{StaticResource DashboardCardStyle}" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="145"/>
+                </Grid.ColumnDefinitions>
+                <ui:TextBox x:Name="SearchBox" PlaceholderText="Search supplier name, contact, phone or email..." TextChanged="Filter_Changed" Margin="0,0,8,0"/>
+                <ComboBox x:Name="StatusFilter" Grid.Column="1" SelectionChanged="Filter_Changed">
+                    <ComboBoxItem Content="All statuses" IsSelected="True"/>
+                    <ComboBoxItem Content="Active"/>
+                    <ComboBoxItem Content="Inactive"/>
+                </ComboBox>
+            </Grid>
+        </Border>
+        <Border Grid.Row="3" Style="{StaticResource DashboardCardStyle}" Padding="8">
+            <Grid>
+                <DataGrid x:Name="SupplierTable" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+      SelectionMode="Single" SelectionUnit="FullRow" EnableRowVirtualization="True" EnableColumnVirtualization="True"
+      HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource BorderColor}"
+      Background="{DynamicResource CardColor}" RowBackground="{DynamicResource CardColor}" Foreground="{DynamicResource TextColor}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Supplier" Binding="{Binding SupplierName}" Width="2*" MinWidth="140"/>
+                        <DataGridTextColumn Header="Contact person" Binding="{Binding ContactPerson}" Width="*" MinWidth="110"/>
+                        <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="*" MinWidth="100"/>
+                        <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="1.5*" MinWidth="120"/>
+                        <DataGridTextColumn Header="Credit days" Binding="{Binding DefaultCreditDays}" Width="95"/>
+                        <DataGridTemplateColumn Header="Status" CellTemplate="{StaticResource StatusTemplate}" Width="95"/>
+                        <DataGridTemplateColumn Header="Actions" CellTemplate="{StaticResource SupplierActionsTemplate}" Width="120" CanUserSort="False"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock x:Name="EmptyText" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" TextAlignment="Center" Visibility="Collapsed"/>
+                <Border x:Name="Loading" Background="{DynamicResource CardColor}" Visibility="Collapsed">
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Width="180">
+                        <ProgressBar Height="5" IsIndeterminate="True"/>
+                        <TextBlock Text="Loading suppliers..." Margin="0,12,0,0" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+        <TextBlock x:Name="ResultText" Grid.Row="4" Margin="0,10,0,0" Foreground="{DynamicResource SecondaryTextColor}"/>
+    </Grid>
+</UserControl>

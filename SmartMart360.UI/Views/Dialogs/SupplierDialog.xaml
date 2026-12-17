@@ -1,0 +1,86 @@
+﻿<Window x:Class="SmartMart360.UI.Views.Dialogs.SupplierDialog"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+ Title="Supplier" Width="760" Height="680" MinWidth="480" MinHeight="420" WindowStartupLocation="CenterOwner" WindowStyle="None" AllowsTransparency="True" ResizeMode="NoResize" Background="Transparent" ShowInTaskbar="False" FontFamily="Segoe UI" Foreground="{DynamicResource TextColor}" Loaded="Window_Loaded" Closing="Window_Closing">
+    <Border x:Name="DialogCard" Margin="10" Padding="20" CornerRadius="16" Background="{DynamicResource CardColor}" BorderBrush="{DynamicResource BorderColor}" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+        <Border.RenderTransform>
+            <ScaleTransform x:Name="DialogScale" ScaleX="1" ScaleY="1"/>
+        </Border.RenderTransform>
+        <Border.Effect>
+            <DropShadowEffect Color="Black" BlurRadius="18" ShadowDepth="2" Opacity="0.22"/>
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <StackPanel Margin="0,0,0,12">
+                <TextBlock x:Name="Heading" FontSize="24" FontWeight="SemiBold"/>
+                <TextBlock x:Name="Subtitle" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+            </StackPanel>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="FormBody" Margin="0,0,8,0">
+                    <Border Style="{StaticResource DashboardCardStyle}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="01  Supplier information" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                            <StackPanel Margin="0,0,8,10">
+                                <TextBlock Text="Supplier name *" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                <ui:TextBox x:Name="NameBox" MaxLength="150" AutomationProperties.Name="Supplier name *"/>
+                                <TextBlock x:Name="NameError" Foreground="{DynamicResource DangerColor}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
+                            </StackPanel>
+                            <UniformGrid Columns="2">
+                                <StackPanel Margin="0,0,8,10">
+                                    <TextBlock Text="Contact person" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                    <ui:TextBox x:Name="ContactBox" MaxLength="100" AutomationProperties.Name="Contact person"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,8,10">
+                                    <TextBlock Text="Phone" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                    <ui:TextBox x:Name="PhoneBox" MaxLength="30" AutomationProperties.Name="Phone"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,8,10">
+                                    <TextBlock Text="Email" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                    <ui:TextBox x:Name="EmailBox" MaxLength="150" AutomationProperties.Name="Email"/>
+                                    <TextBlock x:Name="EmailError" Foreground="{DynamicResource DangerColor}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,8,10">
+                                    <TextBlock Text="Tax registration number" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                    <ui:TextBox x:Name="TaxBox" MaxLength="50" AutomationProperties.Name="Tax registration number"/>
+                                </StackPanel>
+                            </UniformGrid>
+                            <StackPanel Margin="0,0,8,10">
+                                <TextBlock Text="Address" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                <ui:TextBox x:Name="AddressBox" MaxLength="500" AutomationProperties.Name="Address" AcceptsReturn="True" TextWrapping="Wrap" Height="70" VerticalScrollBarVisibility="Auto"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource DashboardCardStyle}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="02  Credit terms" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                            <StackPanel Margin="0,0,8,10">
+                                <TextBlock Text="Default credit days * (0–365)" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                <ui:TextBox x:Name="CreditBox" MaxLength="10" AutomationProperties.Name="Default credit days * (0–365)"/>
+                                <TextBlock x:Name="CreditError" Foreground="{DynamicResource DangerColor}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
+                            </StackPanel>
+                            <TextBlock Text="0 = payment due immediately. Credit terms are not a payment record." TextWrapping="Wrap" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,10"/>
+                            <StackPanel Margin="0,0,8,10">
+                                <TextBlock Text="Notes" Foreground="{DynamicResource SecondaryTextColor}" Margin="0,0,0,4" TextWrapping="Wrap"/>
+                                <ui:TextBox x:Name="NotesBox" MaxLength="500" AutomationProperties.Name="Notes" AcceptsReturn="True" TextWrapping="Wrap" Height="70" VerticalScrollBarVisibility="Auto"/>
+                            </StackPanel>
+                            <TextBlock x:Name="AuditText" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+            <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                <TextBlock x:Name="NameCheckText" Foreground="{DynamicResource SecondaryTextColor}" TextWrapping="Wrap" Margin="0,0,0,6" Visibility="Collapsed"/>
+                <Button x:Name="RetryNameButton" Content="Retry name check" Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Left" Visibility="Collapsed" Click="RetryName_Click" Margin="0,0,0,6"/>
+                <TextBlock x:Name="ValidationText" Foreground="{DynamicResource DangerColor}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                <ProgressBar x:Name="SaveProgress" Height="4" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,8"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button x:Name="CancelButton" Content="Cancel" Style="{StaticResource SecondaryButtonStyle}" Click="Cancel_Click" Margin="0,0,8,0"/>
+                    <Button x:Name="SaveButton" Content="Save supplier" Style="{StaticResource PrimaryButtonStyle}" Click="Save_Click"/>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
